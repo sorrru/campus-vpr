@@ -1,0 +1,3 @@
+model,split,query_count,hits_at_1,hits_at_5,recall_at_1,recall_at_5
+dinov2-small,query_day,60,60,60,1.000000,1.000000
+dinov2-small,query_dusk,60,60,60,1.000000,1.000000

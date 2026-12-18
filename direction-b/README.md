@@ -2,6 +2,8 @@
 
 先看 [方向 B 交接说明](HANDOFF.md)，按 A、C、D 分工查找数据、接口和验收样例。
 
+正式数据的候选、逐图评测、分时段 Recall 和复跑命令见 [校园 20 点检索评测](campus-20/README.md)。
+
 ## 含东段和东南段的 18 点版本
 
 从仓库根目录运行 `direction-b\.venv\Scripts\python.exe direction-b/campus18.py` 重建 [清单](campus-18/images.csv) 并生成 [Top-10 候选](campus-18/candidates.csv) 和 [测速记录](campus-18/run.json)。清单路径相对 direction-a，候选路径相对仓库根目录。仅用 photos/paired 中的 18 个完整点，排除待补 A 轮的 P04 和正式范围外的 P18。P17、P20 标签仍待确认。清单以文件名标注，保留 A 已有备注。

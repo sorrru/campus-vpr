@@ -19,7 +19,7 @@
 
 ## 评测回传与汇总
 
-B、C 使用本目录的 `images.csv` 重建参考库并运行 120 张查询。`direction-b/campus-18/` 保存此前 18 点实验的结果。
+B、C 使用本目录的 `images.csv` 重建参考库并运行 120 张查询。DINOv2 的正式结果及复跑命令见[校园 20 点检索评测](../direction-b/campus-20/README.md)。
 
 C 按 [`evaluation.csv`](evaluation.csv) 的列名回传逐图结果。每个模型对本次清单里的每张查询输出一行，评估前五张候选。`first_hit_rank` 填第一张同地点候选的排名，指定候选范围内没有命中时留空。
 
