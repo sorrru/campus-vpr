@@ -143,15 +143,15 @@ P16_B_right,photos/paired/west/P16_B_right.jpg,P16,B,right,,query_day,
 P16_C_front,photos/paired/west/P16_C_front.jpg,P16,C,front,,query_dusk,
 P16_C_left,photos/paired/west/P16_C_left.jpg,P16,C,left,,query_dusk,
 P16_C_right,photos/paired/west/P16_C_right.jpg,P16,C,right,,query_dusk,
-P17_A_front,photos/paired/west/P17_A_front.jpg,P17,A,front,,reference,正式冻结前核对地点标签。
-P17_A_left,photos/paired/west/P17_A_left.jpg,P17,A,left,,reference,正式冻结前核对地点标签。
-P17_A_right,photos/paired/west/P17_A_right.jpg,P17,A,right,,reference,正式冻结前核对地点标签。
-P17_B_front,photos/paired/west/P17_B_front.jpg,P17,B,front,,query_day,正式冻结前核对地点标签。
-P17_B_left,photos/paired/west/P17_B_left.jpg,P17,B,left,,query_day,正式冻结前核对地点标签。
-P17_B_right,photos/paired/west/P17_B_right.jpg,P17,B,right,,query_day,正式冻结前核对地点标签。
-P17_C_front,photos/paired/west/P17_C_front.jpg,P17,C,front,,query_dusk,正式冻结前核对地点标签。
-P17_C_left,photos/paired/west/P17_C_left.jpg,P17,C,left,,query_dusk,正式冻结前核对地点标签。
-P17_C_right,photos/paired/west/P17_C_right.jpg,P17,C,right,,query_dusk,正式冻结前核对地点标签。
+P17_A_front,photos/paired/west/P17_A_front.jpg,P17,A,front,,reference,
+P17_A_left,photos/paired/west/P17_A_left.jpg,P17,A,left,,reference,
+P17_A_right,photos/paired/west/P17_A_right.jpg,P17,A,right,,reference,
+P17_B_front,photos/paired/west/P17_B_front.jpg,P17,B,front,,query_day,
+P17_B_left,photos/paired/west/P17_B_left.jpg,P17,B,left,,query_day,
+P17_B_right,photos/paired/west/P17_B_right.jpg,P17,B,right,,query_day,
+P17_C_front,photos/paired/west/P17_C_front.jpg,P17,C,front,,query_dusk,
+P17_C_left,photos/paired/west/P17_C_left.jpg,P17,C,left,,query_dusk,
+P17_C_right,photos/paired/west/P17_C_right.jpg,P17,C,right,,query_dusk,
 P18_A_front,photos/paired/west/P18_A_front.jpg,P18,A,front,,reference,傍晚 C 轮已补齐。
 P18_A_left,photos/paired/west/P18_A_left.jpg,P18,A,left,,reference,傍晚 C 轮已补齐。
 P18_A_right,photos/paired/west/P18_A_right.jpg,P18,A,right,,reference,傍晚 C 轮已补齐。
@@ -170,12 +170,12 @@ P19_B_right,photos/paired/west/P19_B_right.jpg,P19,B,right,,query_day,
 P19_C_front,photos/paired/west/P19_C_front.jpg,P19,C,front,,query_dusk,
 P19_C_left,photos/paired/west/P19_C_left.jpg,P19,C,left,,query_dusk,
 P19_C_right,photos/paired/west/P19_C_right.jpg,P19,C,right,,query_dusk,
-P20_A_front,photos/paired/west/P20_A_front.jpg,P20,A,front,,reference,正式冻结前核对地点标签。
-P20_A_left,photos/paired/west/P20_A_left.jpg,P20,A,left,,reference,正式冻结前核对地点标签。
-P20_A_right,photos/paired/west/P20_A_right.jpg,P20,A,right,,reference,正式冻结前核对地点标签。
-P20_B_front,photos/paired/west/P20_B_front.jpg,P20,B,front,,query_day,正式冻结前核对地点标签。
-P20_B_left,photos/paired/west/P20_B_left.jpg,P20,B,left,,query_day,正式冻结前核对地点标签。
-P20_B_right,photos/paired/west/P20_B_right.jpg,P20,B,right,,query_day,正式冻结前核对地点标签。
-P20_C_front,photos/paired/west/P20_C_front.jpg,P20,C,front,,query_dusk,正式冻结前核对地点标签。
-P20_C_left,photos/paired/west/P20_C_left.jpg,P20,C,left,,query_dusk,正式冻结前核对地点标签。
-P20_C_right,photos/paired/west/P20_C_right.jpg,P20,C,right,,query_dusk,正式冻结前核对地点标签。
+P20_A_front,photos/paired/west/P20_A_front.jpg,P20,A,front,,reference,
+P20_A_left,photos/paired/west/P20_A_left.jpg,P20,A,left,,reference,
+P20_A_right,photos/paired/west/P20_A_right.jpg,P20,A,right,,reference,
+P20_B_front,photos/paired/west/P20_B_front.jpg,P20,B,front,,query_day,
+P20_B_left,photos/paired/west/P20_B_left.jpg,P20,B,left,,query_day,
+P20_B_right,photos/paired/west/P20_B_right.jpg,P20,B,right,,query_day,
+P20_C_front,photos/paired/west/P20_C_front.jpg,P20,C,front,,query_dusk,
+P20_C_left,photos/paired/west/P20_C_left.jpg,P20,C,left,,query_dusk,
+P20_C_right,photos/paired/west/P20_C_right.jpg,P20,C,right,,query_dusk,

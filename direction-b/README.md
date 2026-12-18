@@ -6,7 +6,7 @@
 
 ## 含东段和东南段的 18 点版本
 
-从仓库根目录运行 `direction-b\.venv\Scripts\python.exe direction-b/campus18.py` 重建 [清单](campus-18/images.csv) 并生成 [Top-10 候选](campus-18/candidates.csv) 和 [测速记录](campus-18/run.json)。清单路径相对 direction-a，候选路径相对仓库根目录。仅用 photos/paired 中的 18 个完整点，排除待补 A 轮的 P04 和正式范围外的 P18。P17、P20 标签仍待确认。清单以文件名标注，保留 A 已有备注。
+从仓库根目录运行 `direction-b\.venv\Scripts\python.exe direction-b/campus18.py` 重建 [清单](campus-18/images.csv) 并生成 [Top-10 候选](campus-18/candidates.csv) 和 [测速记录](campus-18/run.json)。清单路径相对 direction-a，候选路径相对仓库根目录。仅用 photos/paired 中的 18 个完整点，排除待补 A 轮的 P04 和正式范围外的 P18。清单以文件名标注，保留 A 已有备注。
 
 54 张参考图，白天和傍晚各 54 张查询，按地点 ID 两组首位各命中 54/54。C 按 query_id 关联清单 image_id，D 做 Top-5 投票时只取 rank <= 5。以下示例显式使用 18 点清单。省略清单参数时默认读取 direction-a/images.csv。
 
@@ -86,6 +86,6 @@ CSV 每行一张候选参考图，字段与单图返回一致。
 
 只读取清单中的 reference 建库，query_day 和 query_dusk 共用同一库。按 EXIF 校正方向，转换 RGB，双三次插值等比缩放并居中裁剪至 224×224。像素除以 255，按 RGB 均值 (0.485, 0.456, 0.406) 和标准差 (0.229, 0.224, 0.225) 标准化。取最后一层首个 token 的 384 维 CLS 特征，L2 归一化后用 NumPy 矩阵乘法精确检索。地点标签仅用于返回候选信息及事后核对。
 
-当前 18 个地点、54 张参考图，白天和傍晚各 54 张查询。两组 Top-1 均命中 54/54。P17、P20 标签待确认，正式结果以冻结清单及 C 的统一评测为准。
+当前 18 个地点、54 张参考图，白天和傍晚各 54 张查询。两组 Top-1 均命中 54/54。正式结果以冻结清单及 C 的统一评测为准。
 
 ONNX Runtime CPU，算子内 4 线程，逐张推理。用首张查询预热一次后计时，从打开图片到返回候选，含解码、预处理、推理和排序，不含加载模型、建库、预热和写文件。108 张平均 192.682 ms，中位数 178.590 ms，P95 为 314.107 ms。run.json 保存清单和权重摘要、环境及逐图耗时。

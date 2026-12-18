@@ -8,7 +8,7 @@
 | --- | --- |
 | [`images.csv`](images.csv) | 正式照片清单。A 轮 `reference`、B 轮 `query_day`、C 轮 `query_dusk` 各 60 张。`place_id` 是地点真值，`path` 相对于本目录。 |
 | [`photo_inventory.csv`](photo_inventory.csv) | 180 张照片及所属路段。 |
-| [`photos/paired/`](photos/paired/) | `images.csv` 中的照片。`P17` 和 `P20` 的地点标签仍待拍摄者确认。 |
+| [`photos/paired/`](photos/paired/) | `images.csv` 中的照片。 |
 
 北段和西段的首周联调点分别为 `P05` 和 `P17`，可按 `place_id` 从 `images.csv` 取这两个点的样例。具体拍摄时分缺少时，`captured_at` 留空，分组按实际轮次标签。
 
