@@ -1,15 +1,15 @@
 # 方向 A｜校园数据与跨时段分析
 
-当前照片清单已登记北段和西段的 **87 张照片**。正式实验计划覆盖 **19 个点**，A、B、C 各 57 张。东段和东南段的照片已在仓库中，待统一核对后纳入清单。
+当前照片清单已登记北段和西段的 **90 张照片**。正式实验计划覆盖 **19 个点**，A、B、C 各 57 张。东段和东南段的照片已在仓库中，待统一核对后纳入清单。
 
 ## 给 B、C 的照片与真值
 
 | 文件或目录 | 内容 |
 | --- | --- |
 | [`images.csv`](images.csv) | 北段和西段三轮齐全的 9 个点、81 张照片。A 轮 `reference`、B 轮 `query_day`、C 轮 `query_dusk` 各 27 张。`place_id` 是地点真值，`path` 相对于本目录。 |
-| [`photo_inventory.csv`](photo_inventory.csv) | 北段和西段登记的 87 张照片及处理状态。 |
+| [`photo_inventory.csv`](photo_inventory.csv) | 北段和西段登记的 90 张照片及处理状态。 |
 | [`photos/paired/`](photos/paired/) | `images.csv` 中的照片。`P17` 和 `P20` 的地点标签仍待拍摄者确认。 |
-| [`photos/excluded/`](photos/excluded/) | `P18` 的 A、B 轮，共 6 张。该点傍晚关闭，正式参考库和查询集均排除。 |
+| [`photos/excluded/`](photos/excluded/) | `P18` 的 A、B、C 轮，共 9 张。该点照片归档，正式评测采用已确认的 19 点口径。 |
 
 北段和西段的首周联调点分别为 `P05` 和 `P17`，可按 `place_id` 从 `images.csv` 取这两个点的样例。具体拍摄时分缺少时，`captured_at` 留空，分组按实际轮次标签。
 

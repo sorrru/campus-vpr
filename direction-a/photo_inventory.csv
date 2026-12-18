@@ -62,12 +62,15 @@ P17_B_right,photos/paired/west/P17_B_right.jpg,P17,B,right,,query_day,正式冻�
 P17_C_front,photos/paired/west/P17_C_front.jpg,P17,C,front,,query_dusk,正式冻结前核对地点标签。,paired,west
 P17_C_left,photos/paired/west/P17_C_left.jpg,P17,C,left,,query_dusk,正式冻结前核对地点标签。,paired,west
 P17_C_right,photos/paired/west/P17_C_right.jpg,P17,C,right,,query_dusk,正式冻结前核对地点标签。,paired,west
-P18_A_front,photos/excluded/west/P18_A_front.jpg,P18,A,front,,,傍晚关闭，原站位无法复拍。,excluded,west
-P18_A_left,photos/excluded/west/P18_A_left.jpg,P18,A,left,,,傍晚关闭，原站位无法复拍。,excluded,west
-P18_A_right,photos/excluded/west/P18_A_right.jpg,P18,A,right,,,傍晚关闭，原站位无法复拍。,excluded,west
-P18_B_front,photos/excluded/west/P18_B_front.jpg,P18,B,front,,,傍晚关闭，原站位无法复拍。,excluded,west
-P18_B_left,photos/excluded/west/P18_B_left.jpg,P18,B,left,,,傍晚关闭，原站位无法复拍。,excluded,west
-P18_B_right,photos/excluded/west/P18_B_right.jpg,P18,B,right,,,傍晚关闭，原站位无法复拍。,excluded,west
+P18_A_front,photos/excluded/west/P18_A_front.jpg,P18,A,front,,,A、B、C 三轮已归档，正式评测采用 19 点口径。,excluded,west
+P18_A_left,photos/excluded/west/P18_A_left.jpg,P18,A,left,,,A、B、C 三轮已归档，正式评测采用 19 点口径。,excluded,west
+P18_A_right,photos/excluded/west/P18_A_right.jpg,P18,A,right,,,A、B、C 三轮已归档，正式评测采用 19 点口径。,excluded,west
+P18_B_front,photos/excluded/west/P18_B_front.jpg,P18,B,front,,,A、B、C 三轮已归档，正式评测采用 19 点口径。,excluded,west
+P18_B_left,photos/excluded/west/P18_B_left.jpg,P18,B,left,,,A、B、C 三轮已归档，正式评测采用 19 点口径。,excluded,west
+P18_B_right,photos/excluded/west/P18_B_right.jpg,P18,B,right,,,A、B、C 三轮已归档，正式评测采用 19 点口径。,excluded,west
+P18_C_front,photos/excluded/west/P18_C_front.jpg,P18,C,front,,,A、B、C 三轮已归档，正式评测采用 19 点口径。,excluded,west
+P18_C_left,photos/excluded/west/P18_C_left.jpg,P18,C,left,,,A、B、C 三轮已归档，正式评测采用 19 点口径。,excluded,west
+P18_C_right,photos/excluded/west/P18_C_right.jpg,P18,C,right,,,A、B、C 三轮已归档，正式评测采用 19 点口径。,excluded,west
 P19_A_front,photos/paired/west/P19_A_front.jpg,P19,A,front,,reference,,paired,west
 P19_A_left,photos/paired/west/P19_A_left.jpg,P19,A,left,,reference,,paired,west
 P19_A_right,photos/paired/west/P19_A_right.jpg,P19,A,right,,reference,,paired,west
