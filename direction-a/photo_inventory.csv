@@ -26,12 +26,15 @@ P03_B_right,photos/paired/north/P03_B_right.jpg,P03,B,right,,query_day,,paired,n
 P03_C_front,photos/paired/north/P03_C_front.jpg,P03,C,front,,query_dusk,,paired,north
 P03_C_left,photos/paired/north/P03_C_left.jpg,P03,C,left,,query_dusk,,paired,north
 P03_C_right,photos/paired/north/P03_C_right.jpg,P03,C,right,,query_dusk,,paired,north
-P04_B_front,photos/pending/north/P04_B_front.jpg,P04,B,front,,,等待新站位的 A 轮。,pending,north
-P04_B_left,photos/pending/north/P04_B_left.jpg,P04,B,left,,,等待新站位的 A 轮。,pending,north
-P04_B_right,photos/pending/north/P04_B_right.jpg,P04,B,right,,,等待新站位的 A 轮。,pending,north
-P04_C_front,photos/pending/north/P04_C_front.jpg,P04,C,front,,,等待新站位的 A 轮。,pending,north
-P04_C_left,photos/pending/north/P04_C_left.jpg,P04,C,left,,,等待新站位的 A 轮。,pending,north
-P04_C_right,photos/pending/north/P04_C_right.jpg,P04,C,right,,,等待新站位的 A 轮。,pending,north
+P04_A_front,photos/paired/north/P04_A_front.jpg,P04,A,front,,reference,,paired,north
+P04_A_left,photos/paired/north/P04_A_left.jpg,P04,A,left,,reference,,paired,north
+P04_A_right,photos/paired/north/P04_A_right.jpg,P04,A,right,,reference,,paired,north
+P04_B_front,photos/paired/north/P04_B_front.jpg,P04,B,front,,query_day,,paired,north
+P04_B_left,photos/paired/north/P04_B_left.jpg,P04,B,left,,query_day,,paired,north
+P04_B_right,photos/paired/north/P04_B_right.jpg,P04,B,right,,query_day,,paired,north
+P04_C_front,photos/paired/north/P04_C_front.jpg,P04,C,front,,query_dusk,,paired,north
+P04_C_left,photos/paired/north/P04_C_left.jpg,P04,C,left,,query_dusk,,paired,north
+P04_C_right,photos/paired/north/P04_C_right.jpg,P04,C,right,,query_dusk,,paired,north
 P05_A_front,photos/paired/north/P05_A_front.jpg,P05,A,front,,reference,,paired,north
 P05_A_left,photos/paired/north/P05_A_left.jpg,P05,A,left,,reference,,paired,north
 P05_A_right,photos/paired/north/P05_A_right.jpg,P05,A,right,,reference,,paired,north
