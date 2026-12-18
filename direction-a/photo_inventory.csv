@@ -44,6 +44,96 @@ P05_B_right,photos/paired/north/P05_B_right.jpg,P05,B,right,,query_day,,paired,n
 P05_C_front,photos/paired/north/P05_C_front.jpg,P05,C,front,,query_dusk,,paired,north
 P05_C_left,photos/paired/north/P05_C_left.jpg,P05,C,left,,query_dusk,,paired,north
 P05_C_right,photos/paired/north/P05_C_right.jpg,P05,C,right,,query_dusk,,paired,north
+P06_A_front,photos/paired/east/P06_A_front.jpg,P06,A,front,,reference,,paired,east
+P06_A_left,photos/paired/east/P06_A_left.jpg,P06,A,left,,reference,,paired,east
+P06_A_right,photos/paired/east/P06_A_right.jpg,P06,A,right,,reference,,paired,east
+P06_B_front,photos/paired/east/P06_B_front.jpg,P06,B,front,,query_day,,paired,east
+P06_B_left,photos/paired/east/P06_B_left.jpg,P06,B,left,,query_day,,paired,east
+P06_B_right,photos/paired/east/P06_B_right.jpg,P06,B,right,,query_day,,paired,east
+P06_C_front,photos/paired/east/P06_C_front.jpg,P06,C,front,,query_dusk,,paired,east
+P06_C_left,photos/paired/east/P06_C_left.jpg,P06,C,left,,query_dusk,,paired,east
+P06_C_right,photos/paired/east/P06_C_right.jpg,P06,C,right,,query_dusk,,paired,east
+P07_A_front,photos/paired/east/P07_A_front.jpg,P07,A,front,,reference,,paired,east
+P07_A_left,photos/paired/east/P07_A_left.jpg,P07,A,left,,reference,,paired,east
+P07_A_right,photos/paired/east/P07_A_right.jpg,P07,A,right,,reference,,paired,east
+P07_B_front,photos/paired/east/P07_B_front.jpg,P07,B,front,,query_day,,paired,east
+P07_B_left,photos/paired/east/P07_B_left.jpg,P07,B,left,,query_day,,paired,east
+P07_B_right,photos/paired/east/P07_B_right.jpg,P07,B,right,,query_day,,paired,east
+P07_C_front,photos/paired/east/P07_C_front.jpg,P07,C,front,,query_dusk,,paired,east
+P07_C_left,photos/paired/east/P07_C_left.jpg,P07,C,left,,query_dusk,,paired,east
+P07_C_right,photos/paired/east/P07_C_right.jpg,P07,C,right,,query_dusk,,paired,east
+P08_A_front,photos/paired/east/P08_A_front.jpg,P08,A,front,,reference,,paired,east
+P08_A_left,photos/paired/east/P08_A_left.jpg,P08,A,left,,reference,,paired,east
+P08_A_right,photos/paired/east/P08_A_right.jpg,P08,A,right,,reference,,paired,east
+P08_B_front,photos/paired/east/P08_B_front.jpg,P08,B,front,,query_day,,paired,east
+P08_B_left,photos/paired/east/P08_B_left.jpg,P08,B,left,,query_day,,paired,east
+P08_B_right,photos/paired/east/P08_B_right.jpg,P08,B,right,,query_day,,paired,east
+P08_C_front,photos/paired/east/P08_C_front.jpg,P08,C,front,,query_dusk,,paired,east
+P08_C_left,photos/paired/east/P08_C_left.jpg,P08,C,left,,query_dusk,,paired,east
+P08_C_right,photos/paired/east/P08_C_right.jpg,P08,C,right,,query_dusk,,paired,east
+P09_A_front,photos/paired/east/P09_A_front.jpg,P09,A,front,,reference,,paired,east
+P09_A_left,photos/paired/east/P09_A_left.jpg,P09,A,left,,reference,,paired,east
+P09_A_right,photos/paired/east/P09_A_right.jpg,P09,A,right,,reference,,paired,east
+P09_B_front,photos/paired/east/P09_B_front.jpg,P09,B,front,,query_day,,paired,east
+P09_B_left,photos/paired/east/P09_B_left.jpg,P09,B,left,,query_day,,paired,east
+P09_B_right,photos/paired/east/P09_B_right.jpg,P09,B,right,,query_day,,paired,east
+P09_C_front,photos/paired/east/P09_C_front.jpg,P09,C,front,,query_dusk,,paired,east
+P09_C_left,photos/paired/east/P09_C_left.jpg,P09,C,left,,query_dusk,,paired,east
+P09_C_right,photos/paired/east/P09_C_right.jpg,P09,C,right,,query_dusk,,paired,east
+P10_A_front,photos/paired/east/P10_A_front.jpg,P10,A,front,,reference,,paired,east
+P10_A_left,photos/paired/east/P10_A_left.jpg,P10,A,left,,reference,,paired,east
+P10_A_right,photos/paired/east/P10_A_right.jpg,P10,A,right,,reference,,paired,east
+P10_B_front,photos/paired/east/P10_B_front.jpg,P10,B,front,,query_day,,paired,east
+P10_B_left,photos/paired/east/P10_B_left.jpg,P10,B,left,,query_day,,paired,east
+P10_B_right,photos/paired/east/P10_B_right.jpg,P10,B,right,,query_day,,paired,east
+P10_C_front,photos/paired/east/P10_C_front.jpg,P10,C,front,,query_dusk,,paired,east
+P10_C_left,photos/paired/east/P10_C_left.jpg,P10,C,left,,query_dusk,,paired,east
+P10_C_right,photos/paired/east/P10_C_right.jpg,P10,C,right,,query_dusk,,paired,east
+P11_A_front,photos/paired/southeast/P11_A_front.jpg,P11,A,front,,reference,,paired,southeast
+P11_A_left,photos/paired/southeast/P11_A_left.jpg,P11,A,left,,reference,,paired,southeast
+P11_A_right,photos/paired/southeast/P11_A_right.jpg,P11,A,right,,reference,,paired,southeast
+P11_B_front,photos/paired/southeast/P11_B_front.jpg,P11,B,front,,query_day,,paired,southeast
+P11_B_left,photos/paired/southeast/P11_B_left.jpg,P11,B,left,,query_day,,paired,southeast
+P11_B_right,photos/paired/southeast/P11_B_right.jpg,P11,B,right,,query_day,,paired,southeast
+P11_C_front,photos/paired/southeast/P11_C_front.jpg,P11,C,front,,query_dusk,,paired,southeast
+P11_C_left,photos/paired/southeast/P11_C_left.jpg,P11,C,left,,query_dusk,,paired,southeast
+P11_C_right,photos/paired/southeast/P11_C_right.jpg,P11,C,right,,query_dusk,,paired,southeast
+P12_A_front,photos/paired/southeast/P12_A_front.jpg,P12,A,front,,reference,,paired,southeast
+P12_A_left,photos/paired/southeast/P12_A_left.jpg,P12,A,left,,reference,,paired,southeast
+P12_A_right,photos/paired/southeast/P12_A_right.jpg,P12,A,right,,reference,,paired,southeast
+P12_B_front,photos/paired/southeast/P12_B_front.jpg,P12,B,front,,query_day,,paired,southeast
+P12_B_left,photos/paired/southeast/P12_B_left.jpg,P12,B,left,,query_day,,paired,southeast
+P12_B_right,photos/paired/southeast/P12_B_right.jpg,P12,B,right,,query_day,,paired,southeast
+P12_C_front,photos/paired/southeast/P12_C_front.jpg,P12,C,front,,query_dusk,,paired,southeast
+P12_C_left,photos/paired/southeast/P12_C_left.jpg,P12,C,left,,query_dusk,,paired,southeast
+P12_C_right,photos/paired/southeast/P12_C_right.jpg,P12,C,right,,query_dusk,,paired,southeast
+P13_A_front,photos/paired/southeast/P13_A_front.jpg,P13,A,front,,reference,,paired,southeast
+P13_A_left,photos/paired/southeast/P13_A_left.jpg,P13,A,left,,reference,,paired,southeast
+P13_A_right,photos/paired/southeast/P13_A_right.jpg,P13,A,right,,reference,,paired,southeast
+P13_B_front,photos/paired/southeast/P13_B_front.jpg,P13,B,front,,query_day,,paired,southeast
+P13_B_left,photos/paired/southeast/P13_B_left.jpg,P13,B,left,,query_day,,paired,southeast
+P13_B_right,photos/paired/southeast/P13_B_right.jpg,P13,B,right,,query_day,,paired,southeast
+P13_C_front,photos/paired/southeast/P13_C_front.jpg,P13,C,front,,query_dusk,,paired,southeast
+P13_C_left,photos/paired/southeast/P13_C_left.jpg,P13,C,left,,query_dusk,,paired,southeast
+P13_C_right,photos/paired/southeast/P13_C_right.jpg,P13,C,right,,query_dusk,,paired,southeast
+P14_A_front,photos/paired/southeast/P14_A_front.jpg,P14,A,front,,reference,,paired,southeast
+P14_A_left,photos/paired/southeast/P14_A_left.jpg,P14,A,left,,reference,,paired,southeast
+P14_A_right,photos/paired/southeast/P14_A_right.jpg,P14,A,right,,reference,,paired,southeast
+P14_B_front,photos/paired/southeast/P14_B_front.jpg,P14,B,front,,query_day,,paired,southeast
+P14_B_left,photos/paired/southeast/P14_B_left.jpg,P14,B,left,,query_day,,paired,southeast
+P14_B_right,photos/paired/southeast/P14_B_right.jpg,P14,B,right,,query_day,,paired,southeast
+P14_C_front,photos/paired/southeast/P14_C_front.jpg,P14,C,front,,query_dusk,,paired,southeast
+P14_C_left,photos/paired/southeast/P14_C_left.jpg,P14,C,left,,query_dusk,,paired,southeast
+P14_C_right,photos/paired/southeast/P14_C_right.jpg,P14,C,right,,query_dusk,,paired,southeast
+P15_A_front,photos/paired/southeast/P15_A_front.jpg,P15,A,front,,reference,,paired,southeast
+P15_A_left,photos/paired/southeast/P15_A_left.jpg,P15,A,left,,reference,,paired,southeast
+P15_A_right,photos/paired/southeast/P15_A_right.jpg,P15,A,right,,reference,,paired,southeast
+P15_B_front,photos/paired/southeast/P15_B_front.jpg,P15,B,front,,query_day,,paired,southeast
+P15_B_left,photos/paired/southeast/P15_B_left.jpg,P15,B,left,,query_day,,paired,southeast
+P15_B_right,photos/paired/southeast/P15_B_right.jpg,P15,B,right,,query_day,,paired,southeast
+P15_C_front,photos/paired/southeast/P15_C_front.jpg,P15,C,front,,query_dusk,,paired,southeast
+P15_C_left,photos/paired/southeast/P15_C_left.jpg,P15,C,left,,query_dusk,,paired,southeast
+P15_C_right,photos/paired/southeast/P15_C_right.jpg,P15,C,right,,query_dusk,,paired,southeast
 P16_A_front,photos/paired/west/P16_A_front.jpg,P16,A,front,,reference,,paired,west
 P16_A_left,photos/paired/west/P16_A_left.jpg,P16,A,left,,reference,,paired,west
 P16_A_right,photos/paired/west/P16_A_right.jpg,P16,A,right,,reference,,paired,west
@@ -62,15 +152,15 @@ P17_B_right,photos/paired/west/P17_B_right.jpg,P17,B,right,,query_day,正式冻�
 P17_C_front,photos/paired/west/P17_C_front.jpg,P17,C,front,,query_dusk,正式冻结前核对地点标签。,paired,west
 P17_C_left,photos/paired/west/P17_C_left.jpg,P17,C,left,,query_dusk,正式冻结前核对地点标签。,paired,west
 P17_C_right,photos/paired/west/P17_C_right.jpg,P17,C,right,,query_dusk,正式冻结前核对地点标签。,paired,west
-P18_A_front,photos/excluded/west/P18_A_front.jpg,P18,A,front,,,A、B、C 三轮已归档，正式评测采用 19 点口径。,excluded,west
-P18_A_left,photos/excluded/west/P18_A_left.jpg,P18,A,left,,,A、B、C 三轮已归档，正式评测采用 19 点口径。,excluded,west
-P18_A_right,photos/excluded/west/P18_A_right.jpg,P18,A,right,,,A、B、C 三轮已归档，正式评测采用 19 点口径。,excluded,west
-P18_B_front,photos/excluded/west/P18_B_front.jpg,P18,B,front,,,A、B、C 三轮已归档，正式评测采用 19 点口径。,excluded,west
-P18_B_left,photos/excluded/west/P18_B_left.jpg,P18,B,left,,,A、B、C 三轮已归档，正式评测采用 19 点口径。,excluded,west
-P18_B_right,photos/excluded/west/P18_B_right.jpg,P18,B,right,,,A、B、C 三轮已归档，正式评测采用 19 点口径。,excluded,west
-P18_C_front,photos/excluded/west/P18_C_front.jpg,P18,C,front,,,A、B、C 三轮已归档，正式评测采用 19 点口径。,excluded,west
-P18_C_left,photos/excluded/west/P18_C_left.jpg,P18,C,left,,,A、B、C 三轮已归档，正式评测采用 19 点口径。,excluded,west
-P18_C_right,photos/excluded/west/P18_C_right.jpg,P18,C,right,,,A、B、C 三轮已归档，正式评测采用 19 点口径。,excluded,west
+P18_A_front,photos/paired/west/P18_A_front.jpg,P18,A,front,,reference,傍晚 C 轮已补齐。,paired,west
+P18_A_left,photos/paired/west/P18_A_left.jpg,P18,A,left,,reference,傍晚 C 轮已补齐。,paired,west
+P18_A_right,photos/paired/west/P18_A_right.jpg,P18,A,right,,reference,傍晚 C 轮已补齐。,paired,west
+P18_B_front,photos/paired/west/P18_B_front.jpg,P18,B,front,,query_day,傍晚 C 轮已补齐。,paired,west
+P18_B_left,photos/paired/west/P18_B_left.jpg,P18,B,left,,query_day,傍晚 C 轮已补齐。,paired,west
+P18_B_right,photos/paired/west/P18_B_right.jpg,P18,B,right,,query_day,傍晚 C 轮已补齐。,paired,west
+P18_C_front,photos/paired/west/P18_C_front.jpg,P18,C,front,,query_dusk,傍晚 C 轮已补齐。,paired,west
+P18_C_left,photos/paired/west/P18_C_left.jpg,P18,C,left,,query_dusk,傍晚 C 轮已补齐。,paired,west
+P18_C_right,photos/paired/west/P18_C_right.jpg,P18,C,right,,query_dusk,傍晚 C 轮已补齐。,paired,west
 P19_A_front,photos/paired/west/P19_A_front.jpg,P19,A,front,,reference,,paired,west
 P19_A_left,photos/paired/west/P19_A_left.jpg,P19,A,left,,reference,,paired,west
 P19_A_right,photos/paired/west/P19_A_right.jpg,P19,A,right,,reference,,paired,west
