@@ -1,0 +1,13 @@
+model,dataset,split,queries,R@1,R@5,R@10
+dinov2-small,campus-20,query_day,60,1.0,1.0,1.0
+dinov2-small,campus-20,query_dusk,60,1.0,1.0,1.0
+resnet50-v2,campus-20,query_day,60,0.9666666666666667,1.0,1.0
+resnet50-v2,campus-20,query_dusk,60,0.8666666666666667,1.0,1.0
+dinov2-small,sped-test,query,607,0.5403624382207578,0.7413509060955519,0.800658978583196
+resnet50-v2,sped-test,query,607,0.4382207578253707,0.6144975288303131,0.6771004942339374
+dinov2-small,gardens-point/view,query,200,0.19,0.79,0.925
+resnet50-v2,gardens-point/view,query,200,0.27,0.74,0.92
+dinov2-small,gardens-point/night,query,200,0.26,0.71,0.84
+resnet50-v2,gardens-point/night,query,200,0.17,0.445,0.625
+dinov2-small,gardens-point/both,query,200,0.15,0.515,0.72
+resnet50-v2,gardens-point/both,query,200,0.095,0.3,0.445

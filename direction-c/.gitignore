@@ -1,0 +1,11 @@
+*.pth
+*.part
+__pycache__/
+smoke/
+.venv/
+/results/cases/
+/results/campus-20.csv
+/results/**/per_query.csv
+/results/**/metrics.csv
+/results/**/run.json
+/results/**/top1_errors.csv

@@ -1,0 +1,58 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>视觉地点识别 · 错误案例浏览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7f8;color:#102d41;font:16px/1.6 "Microsoft YaHei",sans-serif}main{max-width:1680px;margin:auto;padding:3vw}h1{margin:6px 0;font-size:clamp(26px,3vw,44px)}small{color:#006e62;font-weight:700;letter-spacing:2px}
+nav,footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:22px 0}
+select,input,button{background:white;font:inherit;border:1px solid #bfd0d6;border-radius:7px;padding:8px 12px;max-width:100%}
+button{cursor:pointer;color:white;background:#006e62;border:0}button:disabled{opacity:.4;cursor:default}
+section{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}article{background:white;border-radius:8px;overflow:hidden}
+img{width:100%;height:clamp(180px,20vw,365px);object-fit:contain;background:#dfe6e9;display:block}
+article div{padding:13px}b{display:block}p,footer{color:#435e71}em{font-style:normal;color:#006e62;font-weight:bold}.miss{color:#b43e21}
+@media(max-width:980px){section{grid-template-columns:repeat(2,minmax(0,1fr))}article div{font-size:14px;padding:8px}img{height:34vw}}
+</style>
+<main><small>视觉地点识别　/　方向 C</small><h1>两个模型错在哪里？</h1>
+<p>收录至少一个模型首位未命中的查询。点击图片查看原图，使用左右方向键切换案例。</p>
+<nav><select id="group" aria-label="数据集"><option value="">全部场景</option></select>
+<select id="kind" aria-label="错误类型"><option>全部错误类型</option><option>仅 ResNet50 首位错误</option><option>仅 DINOv2 首位错误</option><option>双方首位错误</option><option>双方前十未命中</option></select>
+<input id="search" placeholder="查询编号，如 P17 或 027" aria-label="查询编号"></nav>
+<footer><button id="prev">← 上一条</button><button id="next">下一条 →</button><span id="position"></span></footer>
+<h2 id="qid"></h2><section id="cards"></section><p id="note"></p></main>
+<script>
+const data=__DATA__;
+const el=id=>document.getElementById(id), group=el('group'),kind=el('kind'),search=el('search');
+for(const [g,label] of new Map(data.map(c=>[c.group,c.label]))) group.add(new Option(label,g));
+let list=[],i=0;
+function filter(){
+ list=data.filter(c=>{
+ const [d,r]=c.ranks;
+ return (!group.value||group.value===c.group)&&c.q.toLowerCase().includes(search.value.trim().toLowerCase())&&
+ [true,d===1,r===1,d!==1&&r!==1,!d&&!r][kind.selectedIndex]});
+ i=0;show()
+}
+function show(){
+ const c=list[i];
+ el('prev').disabled=i===0;el('next').disabled=i>=list.length-1;
+ el('position').textContent=c?(i+1)+' / '+list.length:'没有匹配的查询';
+ el('qid').textContent=c?c.label+'　'+c.q:'';
+ el('cards').replaceChildren();el('note').textContent='';
+ if(!c)return;
+ const campus=c.group==='campus-20';
+ el('note').textContent=(campus?'校园按地点计分，参考图展示同方向 A 轮照片。':'严格匹配指定参考图，相邻帧不算命中。')+' 排名指正确结果首次出现的位置。';
+ c.paths.forEach((p,j)=>{
+ const a=document.createElement('article'),k=c.ranks[j-2];
+ const url='../../../'+p.split('/').map(encodeURIComponent).join('/');
+ a.innerHTML='<div><b></b></div><a target="_blank" rel="noopener"><img></a><div><span></span><br><em></em></div>';
+ a.querySelector('b').textContent=['查询图',campus?'正确参考图示例':'指定参考图','DINOv2 · 首位结果','ResNet50 · 首位结果'][j];
+ a.querySelector('a').href=url;a.querySelector('img').src=url;a.querySelector('img').alt=c.ids[j];
+ a.querySelector('span').textContent=c.names[j];
+ const e=a.querySelector('em');
+ e.textContent=j<2?c.ids[j]:k===1?'首位命中':k?'第 '+k+' 名命中':'前十未命中';
+ if(j>=2&&k!==1)e.className='miss';el('cards').append(a)
+ });
+}
+el('prev').onclick=()=>{if(i>0){i--;show()}};
+el('next').onclick=()=>{if(i+1<list.length){i++;show()}};
+for(const x of [group,kind,search])x.oninput=filter;
+document.onkeydown=e=>{if(['SELECT','INPUT'].includes(e.target.tagName))return;if(e.key==='ArrowLeft')el('prev').click();if(e.key==='ArrowRight')el('next').click()};
+filter()
+</script></html>

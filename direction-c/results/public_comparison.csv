@@ -1,0 +1,13 @@
+dataset,K,queries,dino_hits,resnet_hits,dino_minus_resnet_pp,both,dino_only,resnet_only,neither
+sped-test,1,607,328,266,10.21,225,103,41,238
+sped-test,5,607,450,373,12.69,343,107,30,127
+sped-test,10,607,486,411,12.36,378,108,33,88
+gardens-point/view,1,200,38,54,-8.0,17,21,37,125
+gardens-point/view,5,200,158,148,5.0,133,25,15,27
+gardens-point/view,10,200,185,184,0.5,174,11,10,5
+gardens-point/night,1,200,52,34,9.0,16,36,18,130
+gardens-point/night,5,200,142,89,26.5,76,66,13,45
+gardens-point/night,10,200,168,125,21.5,117,51,8,24
+gardens-point/both,1,200,30,19,5.5,7,23,12,158
+gardens-point/both,5,200,103,60,21.5,37,66,23,74
+gardens-point/both,10,200,144,89,27.5,71,73,18,38
