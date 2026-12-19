@@ -1,0 +1,1 @@
+-r ../direction-b/requirements.txt

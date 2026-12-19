@@ -1,0 +1,4 @@
+﻿split,queries,top1_hits,vote_hits,top1_pct,vote_pct,delta_pp,corrected,introduced
+query_day,60,60,56,100.00,93.33,-6.67,0,4
+query_dusk,60,60,57,100.00,95.00,-5.00,0,3
+all,120,120,113,100.00,94.17,-5.83,0,7

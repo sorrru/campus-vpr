@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>校园视觉定位 · Campus VPR</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:,">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header><div class="wrap nav">
+  <div class="logo"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M2 10V3h7m14 0h7v7M2 22v7h7m14 0h7v-7"/><path d="M16 25c-3-4-7-7-7-12a7 7 0 0 1 14 0c0 5-4 8-7 12Z"/><circle cx="16" cy="13" r="1.5"/></svg>校园视觉定位 <small>Campus VPR</small></div>
+  <span class="subtle scope">20 个地点　/　60 张参考图</span>
+  <button id="browse" class="plain">全部样例</button>
+  <button id="upload" class="primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V3m-6 6 6-6 6 6M4 15v6h16v-6"/></svg>上传照片</button>
+  <input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+</div></header>
+<main class="wrap">
+  <div class="shortcuts" id="shortcuts">
+    <span>查询样例</span>
+    <button data-id="P06_C_front">河东餐厅 · 平票</button>
+    <button data-id="P05_B_front">图书馆 · 投票误判</button>
+    <span class="source" id="source"></span>
+  </div>
+  <div role="status" id="notice" hidden></div>
+  <section class="results" id="results" hidden>
+    <div class="scene">
+      <button class="photo" id="photo" aria-label="放大查询图"><img id="query" alt="查询照片"><span id="filename"></span></button>
+      <div class="detail">
+        <div id="caption" class="subtle"></div>
+        <div class="line"><h1 id="title"></h1><span id="judgement"></span></div>
+        <div class="pick">
+          <button id="top1"><span>Top-1 首选</span><strong></strong></button>
+          <button id="vote"><span>Top-5 投票</span><strong></strong></button>
+        </div>
+      </div>
+    </div>
+    <div class="mapview">
+      <div id="viewport" tabindex="0" aria-label="校园地图，可拖动或用方向键移动">
+        <div id="layer"><img src="/map.png" draggable="false" alt="校园底图" width="1206" height="1473"></div>
+      </div>
+      <div class="maptag" id="maptag"></div>
+      <div class="controls"><button title="放大" aria-label="放大" id="plus">+</button><button title="缩小" aria-label="缩小" id="minus">−</button><button title="返回预测地点" aria-label="返回预测地点" id="reset">◎</button></div>
+      <span class="mapnote" id="coord"></span>
+    </div>
+  </section>
+  <section id="list" hidden>
+    <div class="listhead"><h2>前五张参考图</h2><span id="tally"></span></div>
+    <div class="candidates" id="cards"></div>
+    <p class="hint" id="explain"></p>
+  </section>
+  <footer>每张参考图计一票，平票时取并列地点中排名最靠前者。相似度为余弦值。系统仅从已知地点中选择，库外照片也会返回匹配。</footer>
+</main>
+<dialog id="picker"><div class="dialoghead"><h2>浏览正式查询</h2><button class="close" aria-label="关闭">×</button></div>
+<div class="filters">
+<select id="split" aria-label="时段"><option value="">所有时段</option><option value="query_day">白天</option><option value="query_dusk">傍晚</option></select>
+<input id="filter" placeholder="地点名或照片 ID" aria-label="搜索地点"></div>
+<div id="samples"></div></dialog>
+<dialog id="zoom"><div class="dialoghead"><h2 id="zoomtitle"></h2><button class="close" aria-label="关闭">×</button></div><img id="large" alt="照片大图"></dialog>
+</body></html>
