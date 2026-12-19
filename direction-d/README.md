@@ -1,7 +1,5 @@
 # 方向 D｜校园地点投票与地图 Demo
 
-使用 [小组仓库 9fcebfa](https://github.com/sorrru/campus-vpr/tree/9fcebfad4d6835de1b635d2df4ec03effe0a9ae3) 的 20 点正式数据。把解压得到的 `direction-d` 放在仓库根目录，与 `direction-a`、`direction-b`、`direction-c` 并列。以下命令在仓库根目录运行。
-
 ## 复算候选投票
 
 ```sh
