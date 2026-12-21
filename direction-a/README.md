@@ -2,6 +2,11 @@
 
 正式实验清单覆盖四条路线的 **20 个点、180 张照片**。北段、东段、东南段、西段各 5 个点，西段 `P18` 的 C 轮补齐后已纳入。
 
+## 报告与答辩
+
+- [方向 A 报告章节（Word）](deliverables/direction-a-report.docx)
+- [方向 A 答辩页（PowerPoint，含讲稿备注）](deliverables/direction-a-defense.pptx)
+
 ## 给 B、C 的照片与真值
 
 | 文件或目录 | 内容 |
