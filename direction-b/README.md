@@ -4,11 +4,11 @@
 
 正式数据的候选、逐图评测、分时段 Recall 和复跑命令见 [校园 20 点检索评测](campus-20/README.md)。
 
-## 含东段和东南段的 18 点版本
+## 校园 20 点正式版
 
-从仓库根目录运行 `direction-b\.venv\Scripts\python.exe direction-b/campus18.py` 重建 [清单](campus-18/images.csv) 并生成 [Top-10 候选](campus-18/candidates.csv) 和 [测速记录](campus-18/run.json)。清单路径相对 direction-a，候选路径相对仓库根目录。仅用 photos/paired 中的 18 个完整点，排除待补 A 轮的 P04 和正式范围外的 P18。清单以文件名标注，保留 A 已有备注。
+使用 [A 的正式清单](../direction-a/images.csv)，覆盖 P01–P20 共 180 张照片。A 轮 60 张建库，B 轮白天、C 轮傍晚各 60 张查询。清单中的 path 相对 direction-a，候选的 reference_path 相对仓库根目录。
 
-54 张参考图，白天和傍晚各 54 张查询，按地点 ID 两组首位各命中 54/54。C 按 query_id 关联清单 image_id，D 做 Top-5 投票时只取 rank <= 5。以下示例显式使用 18 点清单。省略清单参数时默认读取 direction-a/images.csv。
+正式输出为 [1,200 条 Top-10 候选](campus-20/candidates.csv)、[逐图结果](campus-20/evaluation.csv) 和 [分时段汇总](campus-20/recall.csv)。campus18.py 与 campus-18 仅保留早期联调记录。
 
 [Gardens Point 昼夜与横向视角对比](gardens-point/README.md) 提供三组独立的划分、真值、Top-10 候选及复算方法。
 
@@ -20,13 +20,13 @@
 
 ```powershell
 $pythonB = ".\direction-b\.venv\Scripts\python.exe"
-& $pythonB direction-b/retrieval.py query --manifest direction-b/campus-18/images.csv --image direction-a/photos/paired/east/P06_C_front.jpg -k 5
-& $pythonB direction-b/retrieval.py batch --manifest direction-b/campus-18/images.csv --out direction-b/campus-18 -k 10
+& $pythonB direction-b/retrieval.py query --manifest direction-a/images.csv --image direction-a/photos/paired/east/P06_C_front.jpg -k 5
+& $pythonB direction-b/retrieval.py batch --manifest direction-a/images.csv --out direction-b/results -k 10
 ```
 
-单图命令在终端打印 JSON，--image 可换成任意本地照片。批量命令覆盖 [候选表](campus-18/candidates.csv) 和 [运行记录](campus-18/run.json)。正式数据可加 `--out direction-b/results-formal` 保留联调结果。需要 Recall@10 时用 `-k 10`。
+单图命令在终端打印 JSON，`--image` 可换成任意本地照片。批量复跑写入 `direction-b/results`，避免覆盖已提交的正式结果。
 
-两条命令首次运行都会建立 reference.npz。程序启动时按参考图内容、顺序、模型、预处理版本及依赖检查缓存。A 更新清单后重新创建 Retriever 或重启 Demo，重新运行 batch。单独强制重建可执行 `& $pythonB direction-b/retrieval.py build --manifest direction-b/campus-18/images.csv`。
+两条命令首次运行都会建立 reference.npz。程序启动时按参考图内容、顺序、模型、预处理版本及依赖检查缓存。A 更新清单后重新创建 Retriever 或重启 Demo，重新运行 batch。单独强制重建可执行 `& $pythonB direction-b/retrieval.py build --manifest direction-a/images.csv`。
 
 ## 新环境准备
 
@@ -57,7 +57,7 @@ root = Path.cwd()
 sys.path.insert(0, str(root / "direction-b"))
 from retrieval import Retriever
 
-engine = Retriever(manifest=root / "direction-b/campus-18/images.csv")
+engine = Retriever(manifest=root / "direction-a/images.csv")
 hits = engine.query(root / "direction-a/photos/paired/east/P06_C_front.jpg", k=5)
 print(hits[0]["place_id"], root / hits[0]["reference_path"])
 # 上传时可直接传二进制文件流或 PIL.Image 对象
@@ -73,19 +73,32 @@ CSV 每行一张候选参考图，字段与单图返回一致。
 | 字段 | 含义 |
 | --- | --- |
 | model | dinov2-small |
-| query_id | 对应 [images.csv](campus-18/images.csv) 的 image_id，可关联真实地点和时段 |
+| query_id | 对应 [images.csv](../direction-a/images.csv) 的 image_id，可关联真实地点和时段 |
 | rank | 从 1 开始，按相似度降序，同分按参考清单顺序 |
 | reference_id | 参考图 image_id |
 | reference_path | 相对于 campus-vpr 根目录的路径 |
 | place_id | 候选参考图的地点，供投票和地图查表 |
 | similarity | 余弦相似度 |
 
-同地点不同视角保留各自排名。C 按前 K 张参考图中是否有真实地点评测。D 可用 P06_C_front 核对，前五名依次为 P06、P06、P14、P14、P10，首位为 P06_A_front，相似度约 0.6587。
+同地点不同视角保留各自排名。C 按前 K 张参考图中是否有真实地点评测。D 可用 P06_C_front 核对，前五名依次为 P06、P06、P14、P18、P14，首位为 P06_A_front，相似度约 0.6587。
 
-## 方法与本次联调
+## 检索方法与正式测速
 
 只读取清单中的 reference 建库，query_day 和 query_dusk 共用同一库。按 EXIF 校正方向，转换 RGB，双三次插值等比缩放并居中裁剪至 224×224。像素除以 255，按 RGB 均值 (0.485, 0.456, 0.406) 和标准差 (0.229, 0.224, 0.225) 标准化。取最后一层首个 token 的 384 维 CLS 特征，L2 归一化后用 NumPy 矩阵乘法精确检索。地点标签仅用于返回候选信息及事后核对。
 
-当前 18 个地点、54 张参考图，白天和傍晚各 54 张查询。两组 Top-1 均命中 54/54。正式结果以冻结清单及 C 的统一评测为准。
+正式版 DINOv2 白天、傍晚的 Recall@1 均为 60/60。该结果限于同一批地点的定点复拍。
 
-ONNX Runtime CPU，算子内 4 线程，逐张推理。用首张查询预热一次后计时，从打开图片到返回候选，含解码、预处理、推理和排序，不含加载模型、建库、预热和写文件。108 张平均 192.682 ms，中位数 178.590 ms，P95 为 314.107 ms。run.json 保存清单和权重摘要、环境及逐图耗时。
+ONNX Runtime CPU，算子内 4 线程，逐张推理。用首张查询预热一次后计时，从打开图片到返回候选，含解码、预处理、推理和排序，不含加载模型、建库、预热和写文件。[正式测速记录](campus-20/run.json) 使用 macOS ARM64，120 张平均 373.224 ms，中位数 277.245 ms，P95 为 1052.805 ms。跨设备耗时不可直接比较。
+
+## 参考视角消融
+
+在仓库根目录用 Python 标准库运行 `python direction-b/campus-20/view_ablation.py`，生成 [240 条逐图结果](campus-20/view_ablation.csv)。脚本读取 B 的正式候选和 [C 的 ResNet50 候选](../direction-c/results/resnet50/campus-20/candidates.csv)，无需模型或原图。
+
+每张查询按清单的 front、left 或 right 排除同方向的全部 20 张参考图，保留每地点两张。余下候选的相对排名不变，因此取原 Top-10 中第一张不同方向的图即可确定新的 Top-1。240 条查询均有符合条件的候选。若前十名全部被排除，脚本报错并要求扩大候选范围。
+
+| 模型 | 原始 R@1 | 排除同方向后白天 | 排除同方向后傍晚 | 排除同方向后合计 |
+| --- | ---: | ---: | ---: | ---: |
+| DINOv2 Small | 120/120 | 56/60 | 55/60 | 111/120（92.50%） |
+| ResNet50 | 110/120 | 54/60 | 46/60 | 100/120（83.33%） |
+
+`original_rank` 是过滤后首位参考图在完整库中的排名。两模型的 R@1 分别下降 7.50 和 8.33 个百分点。参考库也从 60 张缩至 40 张，因此降幅同时反映方向覆盖与图库规模的变化。该诊断使用已知查询方向，Demo 仍使用完整库。
