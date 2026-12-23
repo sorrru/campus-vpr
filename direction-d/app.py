@@ -3,7 +3,6 @@ import argparse
 import hashlib
 import io
 import json
-import mimetypes
 import sys
 import threading
 from functools import lru_cache
@@ -12,12 +11,15 @@ from urllib.parse import parse_qs, urlsplit
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from evaluate import A, B, HERE, Campus
+from evaluate import A, B, HERE, Campus, summarize
 from fusion import decide
 
 MAX_BYTES = 20 * 1024 * 1024
 LOCK = threading.Lock()
-STATIC = {'/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css'}
+# Explicit media types keep ES modules independent of Windows registry settings.
+STATIC = {'/logo.svg': ('logo.svg', 'image/svg+xml'),
+          '/': ('index.html', 'text/html'), '/style.css': ('style.css', 'text/css'),
+          '/app.js': ('app.js', 'text/javascript'), '/analysis.js': ('analysis.js', 'text/javascript')}
 MODEL = B / 'dinov2-small.onnx'
 
 
@@ -80,15 +82,13 @@ class Handler(BaseHTTPRequestHandler):
         params = {k: v[0] for k, v in parse_qs(url.query).items()}
         db = self.server.db
         if url.path in STATIC:
-            f = HERE / 'static' / STATIC[url.path]
-            return self.send_data(f.read_bytes(), mimetypes.guess_type(f.name)[0] + '; charset=utf-8')
+            name, kind = STATIC[url.path]
+            f = HERE / 'static' / name
+            return self.send_data(f.read_bytes(), kind + '; charset=utf-8')
         if url.path == '/map.png':
             return self.send_data((A / 'campus-map.png').read_bytes(), 'image/png', cache=True)
         if url.path == '/api/catalog':
-            queries = {q: {'place_id': row['place_id'], 'split': row['split']}
-                       for q, row in db.queries.items()}
-            return self.send_data({'places': db.places, 'queries': queries,
-                                   'model_file': MODEL.is_file()})
+            return self.send_data(dict(self.server.catalog, model_file=MODEL.is_file()))
         if url.path == '/api/case':
             q = params.get('id')
             if q not in db.queries:
@@ -124,10 +124,21 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_data(result)
 
 
+def catalog_data(db):
+    """Use the same verified predictions as evaluate.py. Never add uploaded photos."""
+    rows = list(db.predictions())
+    queries = {r['query_id']: dict(place_id=r['true_place_id'], split=r['split'],
+                                   top1=r['top1_place_id'], vote=r['vote_place_id'])
+               for r in rows}
+    return dict(places=db.places, queries=queries, summary=list(summarize(rows)),
+                references=len(db.images) - len(queries))
+
+
 def build_server(host, port):
     db = Campus()
     server = ThreadingHTTPServer((host, port), Handler)
     server.db = db
+    server.catalog = catalog_data(db)
     return server
 
 
