@@ -1,0 +1,7 @@
+model,split,queries,full_hits,kept_hits_two_trials,excluded_hits,full_pct,kept_pct,excluded_pct,gap_pp
+dinov2-small,query_day,60,60,120,56,100.0,100.0,93.3333,6.6667
+dinov2-small,query_dusk,60,60,120,55,100.0,100.0,91.6667,8.3333
+dinov2-small,all,120,120,240,111,100.0,100.0,92.5,7.5
+resnet50-v2,query_day,60,58,117,54,96.6667,97.5,90.0,7.5
+resnet50-v2,query_dusk,60,52,106,46,86.6667,88.3333,76.6667,11.6667
+resnet50-v2,all,120,110,223,100,91.6667,92.9167,83.3333,9.5833

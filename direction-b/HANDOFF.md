@@ -32,7 +32,7 @@
 
 ## 补充实验 · 参考视角消融
 
-运行 `python direction-b/campus-20/view_ablation.py` 可复算 [逐图明细](campus-20/view_ablation.csv)。按 model 和 query_id 联合关联，top1_correct 与 filtered_correct 分别表示完整库和排除同方向后的首位命中。DINOv2 为 111/120，ResNet50 为 100/120（均为过滤后）。[实验方法与限制](README.md#参考视角消融) 说明了图库规模变化。正式评测和地图投票继续使用完整库。
+运行 `python direction-b/campus-20/view_ablation.py` 可复算 [逐图明细](campus-20/view_ablation.csv) 与 [分时段汇总](campus-20/view_ablation_summary.csv)。按 model 和 query_id 联合关联。top1_correct 表示完整库命中，control_mean 与 filtered_correct 分别表示 40 张库保留同方向时两次对照的均值、排除同方向时的命中。两组差值为 DINOv2 7.50、ResNet50 9.58 个百分点。详见 [实验方法与限制](README.md#参考视角消融) 和 [报告插图](README.md#报告与答辩插图)。正式评测和地图投票继续使用完整库。
 
 ## A · 数据确认与下一版
 

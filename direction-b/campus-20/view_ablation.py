@@ -1,10 +1,11 @@
-"""Compute campus Recall@1 before and after excluding the query's view."""
+"""Compare full, view-matched and view-excluded campus reference sets."""
 import csv
 from collections import defaultdict
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+VIEWS = ("front", "left", "right")
 SOURCES = {
     "dinov2-small": HERE / "candidates.csv",
     "resnet50-v2": ROOT / "direction-c/results/resnet50/campus-20/candidates.csv",
@@ -35,15 +36,34 @@ def evaluate(model, path, images):
                 or len({r["reference_id"] for r in ranked}) != 10):
             raise ValueError(f"Invalid Top-10 for {model} / {q}")
         # Filtering an ordered prefix gives the exact new first hit if one survives.
-        other = next((r for r in ranked if images[r["reference_id"]]["view"] != query["view"]), None)
-        if other is None:
-            raise ValueError(f"Need more candidates for {model} / {q}")
+        first = {}
+        for excluded in VIEWS:
+            for candidate in ranked:
+                if images[candidate["reference_id"]]["view"] != excluded:
+                    first[excluded] = candidate
+                    break
+            else:
+                raise ValueError(f"Need more candidates for {model} / {q} excluding {excluded}")
+        other = first.pop(query["view"])
         truth = query["place_id"]
+        controls = {}
+        for i, (removed, hit) in enumerate(first.items(), 1):
+            controls[f"control{i}_removed"] = removed
+            controls[f"control{i}_reference"] = hit["reference_id"]
+            controls[f"control{i}_correct"] = int(hit["place_id"] == truth)
         yield dict(model=model, split=query["split"], query_id=q, true_place_id=truth,
                    view=query["view"], top1_reference=ranked[0]["reference_id"],
                    top1_correct=int(ranked[0]["place_id"] == truth),
                    filtered_reference=other["reference_id"], original_rank=other["rank"],
-                   filtered_place_id=other["place_id"], filtered_correct=int(other["place_id"] == truth))
+                   filtered_place_id=other["place_id"], filtered_correct=int(other["place_id"] == truth),
+                   **controls, control_mean=(controls["control1_correct"] + controls["control2_correct"]) / 2)
+
+
+def write(filename, rows):
+    with (HERE / filename).open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
 
 
 def main():
@@ -51,21 +71,26 @@ def main():
     images = {r["image_id"]: r for r in rows}
     expected = {(f"P{i:02d}", split, view) for i in range(1, 21)
                 for split in ("reference", "query_day", "query_dusk")
-                for view in ("front", "left", "right")}
+                for view in VIEWS}
     if (len(rows) != len(images) or len(rows) != len(expected)
             or {(r["place_id"], r["split"], r["view"]) for r in rows} != expected):
         raise ValueError("Expected all 20 places with three views in each split")
     results = [r for model, path in SOURCES.items() for r in evaluate(model, path, images)]
-    with (HERE / "view_ablation.csv").open("w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=list(results[0]), lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(results)
+    write("view_ablation.csv", results)
+    summary = []
     for model in SOURCES:
         for split in ("query_day", "query_dusk", "all"):
             group = [r for r in results if r["model"] == model and split in ("all", r["split"])]
             before = sum(r["top1_correct"] for r in group)
             after = sum(r["filtered_correct"] for r in group)
-            print(f"{model} {split}: {before}/{len(group)} -> {after}/{len(group)} ({after/len(group):.2%})")
+            kept = sum(r["control_mean"] for r in group)
+            n = len(group)
+            summary.append(dict(model=model, split=split, queries=n, full_hits=before,
+                                kept_hits_two_trials=int(2*kept), excluded_hits=after,
+                                full_pct=round(100*before/n, 4), kept_pct=round(100*kept/n, 4),
+                                excluded_pct=round(100*after/n, 4), gap_pp=round(100*(kept-after)/n, 4)))
+            print(f"{model} {split}: full {before/n:.2%}, kept {kept/n:.2%}, excluded {after/n:.2%}")
+    write("view_ablation_summary.csv", summary)
 
 
 if __name__ == "__main__":
