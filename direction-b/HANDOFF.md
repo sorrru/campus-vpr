@@ -1,5 +1,7 @@
 # 方向 B 交接说明 | DINOv2 检索
 
+新增 [按需几何重排交接](optimization/README.md)。C 可按模型、图库条件和查询 ID 对齐 [逐图预测](optimization/results/predictions.csv)，D 可单独调用 rerank 获取前三名及内点连线。补充实验为五折内部验证，正式基线仍用下列原始候选。
+
 使用 [A 的 20 点正式清单](../direction-a/images.csv) 和 [B 的 Top-10 候选](campus-20/candidates.csv)。A 轮 60 张建库，B 轮白天、C 轮傍晚各 60 张查询，共 120 次查询、1,200 行候选。重新推理请先看 [环境及运行说明](README.md)。
 
 ## 先用同一张图核对
