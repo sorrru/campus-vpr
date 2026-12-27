@@ -16,7 +16,7 @@ D 做 Top-5 投票时，从 [DINOv2 候选](../direction-b/campus-20/candidates.
 
 - 校园首位命中率为 DINOv2 120/120、ResNet50 110/120。后者白天 58/60、傍晚 52/60。两个模型的 Recall@5 均为 100%。
 - Gardens Point 严格匹配指定帧。仅视角变化时，ResNet50 的 Recall@1 更高（27% 对 19%）。视角和昼夜同时变化时，DINOv2 的 Recall@10 更高（72% 对 44.5%）。
-- 两个模型的推理环境不同，本轮只比较检索准确率。
+- 校园同机复测（CPU 4 线程）平均每张 DINOv2 114.687 ms、ResNet50 142.110 ms。使用 [效率汇总表](results/efficiency/summary.csv) 的 all 行和 [对比图](results/efficiency/latency.png)。两个推理框架不同，结论限于实测实现。
 
 [模型对比图](results/recall.png) · [复现说明](README.md)
 
