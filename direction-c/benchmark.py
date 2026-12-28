@@ -37,8 +37,11 @@ class ResNet:
         self.features = np.stack([self.encode(ROOT/r["path"]) for r in refs])
 
     def encode(self, path):
-        with Image.open(path) as im:
-            x = b.preprocess(im)
+        if isinstance(path, Image.Image):
+            x = b.preprocess(path)
+        else:
+            with Image.open(path) as im:
+                x = b.preprocess(im)
         v = self.model(torch.from_numpy(x))[0].numpy()
         norm = np.linalg.norm(v)
         if not np.isfinite(norm) or norm == 0:

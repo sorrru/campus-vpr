@@ -21,3 +21,7 @@ D 做 Top-5 投票时，从 [DINOv2 候选](../direction-b/campus-20/candidates.
 [模型对比图](results/recall.png) · [复现说明](README.md)
 
 案例图和浏览页按需生成。准备好两份公开集原图后，按 [典型错误案例](README.md#典型错误案例) 的说明运行，在 results/cases 下查看。
+
+## 优化评测
+
+[七组消融、在线测速和四张图](results/optimization/README.md) 使用 120 张校园查询做内部验证，未使用独立补拍集。请同时查看分轮耗时与波动说明。
