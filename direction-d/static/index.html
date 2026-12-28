@@ -22,6 +22,7 @@
   <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m6 21 10-10 5 5"/></symbol>
   <symbol id="i-chip" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4Z"/></symbol>
 </svg>
 <header>
   <div class="wrap nav">
@@ -31,12 +32,12 @@
     </a>
     <nav aria-label="主导航">
       <a href="#locate"><svg class="icon"><use href="#i-pin"/></svg>视觉定位</a>
-      <a href="#fusion"><svg class="icon"><use href="#i-stack"/></svg>融合分析</a>
+      <a href="#fusion"><svg class="icon"><use href="#i-stack"/></svg>融合与重排</a>
       <a href="#results"><svg class="icon"><use href="#i-chart"/></svg>实验结果</a>
     </nav>
     <div class="tools">
       <button id="browse" disabled><svg class="icon"><use href="#i-grid"/></svg>全部样例</button>
-      <button id="upload" disabled><svg class="icon"><use href="#i-upload"/></svg>上传照片</button>
+      <button id="upload" disabled title="支持点击选择、拖拽图片或直接按 Ctrl+V 粘贴截图"><svg class="icon"><use href="#i-upload"/></svg>上传 / Ctrl+V</button>
       <input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
     </div>
   </div>
@@ -44,11 +45,27 @@
 <main class="wrap">
   <div role="status" id="notice">正在读取校园数据…</div>
   <div class="heading" id="heading" hidden>
-    <div class="row"><h1 id="pageTitle">定位结果</h1><span id="source"></span></div>
+    <div class="row">
+      <h1 id="pageTitle">定位结果</h1>
+      <span id="source"></span>
+      <div class="replay-controls" id="replayControls">
+        <select id="modelSelect" aria-label="回放模型">
+          <option value="dinov2-small">DINOv2 Small</option>
+          <option value="resnet50-v2">ResNet50 对照</option>
+        </select>
+        <select id="conditionSelect" aria-label="参考库条件">
+          <option value="full">完整参考库 (60张)</option>
+          <option value="cross">跨视角子库 (40张)</option>
+        </select>
+      </div>
+    </div>
     <div class="shortcuts" id="shortcuts">
-      <span>示例</span>
-      <button data-id="P06_C_front">河东餐厅 · 平票</button>
-      <button data-id="P05_B_front">图书馆 · 投票误判</button>
+      <span>90s 演示样例</span>
+      <button data-id="P05_B_front" data-model="dinov2-small" data-condition="full">① 图书馆 · 高分差跳过 + 加权纠偏</button>
+      <button data-id="P06_C_front" data-model="dinov2-small" data-condition="full">② 河东餐厅 · 低分差触发验证</button>
+      <button data-id="P17_B_left" data-model="dinov2-small" data-condition="cross">③ 化学馆 · 跨视角几何纠错</button>
+      <button data-id="P17_C_front" data-model="resnet50-v2" data-condition="full">④ 化学馆 · ResNet50 加权纠错</button>
+      <button data-id="P15_C_front" data-model="resnet50-v2" data-condition="full">⑤ 培训中心 · 几何失效加权兜底</button>
     </div>
   </div>
   <section id="locatePage" hidden aria-label="视觉定位">
@@ -56,24 +73,32 @@
       <div class="scene panel">
         <button class="photo" id="photo" aria-label="放大查询图">
           <img id="query" alt="查询照片">
-          <span class="overlay-tag"><svg class="icon"><use href="#i-photo"/></svg>查询图</span>
+          <span class="overlay-tag"><svg class="icon"><use href="#i-photo"/></svg><span id="queryBadge">查询图</span></span>
           <span class="expand"><svg class="icon"><use href="#i-expand"/></svg></span>
           <span class="detail">
             <span id="filename"></span>
-            <span class="row"><strong id="title"></strong><span id="judgement"></span></span>
+            <span class="row"><strong id="title"></strong><span id="judgement"></span><span id="confBadge" class="badge"></span></span>
             <span id="caption"></span>
           </span>
         </button>
         <div class="pick">
-          <button id="top1"><span>Top-1 首选</span><strong></strong></button>
-          <button id="vote"><span>Top-5 投票</span><strong></strong></button>
+          <button id="top1"><span>Top-1 首选 (E0)</span><strong></strong><small id="sub-top1"></small></button>
+          <button id="vote"><span>Top-5 等权投票 (E1)</span><strong></strong><small id="sub-vote"></small></button>
+          <button id="weighted"><span>Top-5 加权投票 (E2)</span><strong></strong><small id="sub-weighted"></small></button>
+          <button id="rerank"><span>按需几何验证 (E6)</span><strong></strong><small id="sub-rerank"></small></button>
+          <button id="cascade" class="flagship"><span>★ 几何优先 + 加权兜底级联 (Cascade)</span><strong></strong><small id="sub-cascade"></small></button>
         </div>
+        <div class="status-strip" id="statusStrip"></div>
       </div>
       <div class="mapview panel">
         <div id="viewport" tabindex="0" aria-label="校园地图，可拖动或用方向键移动">
-          <div id="layer"><img src="/map.png" draggable="false" alt="校园底图" width="1206" height="1473"></div>
+          <div id="layer">
+            <img src="/map.png" draggable="false" alt="校园底图" width="1206" height="1473">
+            <svg id="mapOverlay" class="map-overlay" viewBox="0 0 1206 1473" aria-hidden="true"></svg>
+          </div>
         </div>
         <div class="maptag"><svg class="icon"><use href="#i-map"/></svg><span id="maptag"></span></div>
+        <div class="map-legend" id="mapLegend"></div>
         <div class="controls">
           <button title="查看所有点位" aria-label="查看所有点位" id="overview"><svg class="icon"><use href="#i-expand"/></svg></button>
           <button title="放大" aria-label="放大" id="plus">+</button><button title="缩小" aria-label="缩小" id="minus">−</button>
@@ -84,68 +109,138 @@
     </div>
     <div id="list">
       <div class="sectionhead">
-        <div class="row"><h2>相似参考图</h2><span class="tag">Top 5</span></div>
-        <a class="link" href="#fusion">查看融合分析<svg class="icon"><use href="#i-right"/></svg></a>
+        <div class="row"><h2>相似参考图</h2><span class="tag" id="topKTag">Top 5</span></div>
+        <a class="link" href="#fusion">查看融合、置信度与几何验证详情<svg class="icon"><use href="#i-right"/></svg></a>
       </div>
       <div class="candidates" id="cards"></div>
       <div class="vote-note"><svg class="icon"><use href="#i-stack"/></svg><strong id="tally"></strong><span id="explain"></span></div>
     </div>
   </section>
-  <section id="fusionPage" aria-label="候选融合分析" hidden>
+  <section id="fusionPage" aria-label="候选融合与几何重排分析" hidden>
     <div class="pipeline panel">
       <button id="inputPhoto" title="放大查询图"><img id="pipelineImage" alt="查询图"><span><strong>查询图</strong><small id="pipelineName"></small></span></button>
       <svg class="icon"><use href="#i-right"/></svg>
-      <div><span class="tile"><svg class="icon"><use href="#i-chip"/></svg></span><span><strong>DINOv2 特征提取</strong><small>384 维 · L2 归一化</small></span></div>
+      <div><span class="tile"><svg class="icon"><use href="#i-chip"/></svg></span><span><strong id="pipelineModel">DINOv2 全局特征</strong><small id="referenceCount"></small></span></div>
       <svg class="icon"><use href="#i-right"/></svg>
-      <div><span class="tile"><svg class="icon"><use href="#i-search"/></svg></span><span><strong>余弦相似度检索</strong><small id="referenceCount"></small></span></div>
+      <div><span class="tile"><svg class="icon"><use href="#i-search"/></svg></span><span><strong>异地点分差筛选</strong><small id="pipelineGap"></small></span></div>
       <svg class="icon"><use href="#i-right"/></svg>
-      <div><span class="tile"><svg class="icon"><use href="#i-stack"/></svg></span><span><strong>Top-5 地点投票</strong><small>每张参考图计一票</small></span></div>
+      <div><span class="tile"><svg class="icon"><use href="#i-spark"/></svg></span><span><strong>几何优先 + 加权兜底</strong><small id="pipelineAction"></small></span></div>
     </div>
     <div class="analytics">
       <section class="panel pad">
-        <div class="row"><h2>候选相似度</h2><span class="muted">余弦值</span></div>
+        <div class="row"><h2>候选相似度与指数权重</h2><span class="muted">余弦分数 s · 权重 exp((s−s₁)/0.05)</span></div>
         <div id="ranking"></div>
-        <p class="note">按相似度从高到低排列。颜色表示地点，点击照片可放大。</p>
+        <p class="note">颜色区分地点，右侧同时展示余弦相似度与指数投票权重。点击任意参考图可放大查看。</p>
       </section>
       <section class="panel pad votes">
-        <div class="row"><h2>地点票数</h2><span class="muted" id="voteTotal"></span></div>
+        <div class="row">
+          <h2>多策略融合与置信度判定</h2>
+          <div class="switch compact" id="weightView" role="group" aria-label="饼图口径">
+            <button data-view="weighted">加权得分 (E2)</button>
+            <button data-view="equal">等权票数 (E1)</button>
+          </div>
+        </div>
         <div class="distribution">
-          <div id="donut" aria-hidden="true"><span><b id="winCount"></b>最高票数</span></div>
+          <div id="donut" aria-hidden="true"><span><b id="winCount"></b><small id="winLabel">最高权重占比</small></span></div>
           <div id="legend"></div>
         </div>
         <div class="decisions" id="decisions"></div>
         <div class="reason"><strong id="reasonTitle"></strong><p id="reasonText"></p></div>
       </section>
     </div>
+    <section class="panel pad geom-panel" id="geometryPanel">
+      <div class="row geom-head">
+        <div class="row">
+          <h2>按需 SIFT + RANSAC 几何验证与级联兜底 (E6 → E2)</h2>
+          <span class="badge" id="geomBadge"></span>
+        </div>
+        <span class="muted" id="geomMeta"></span>
+      </div>
+      <p class="geom-summary" id="geomSummary"></p>
+      <div class="table-wrap">
+        <table class="geom-table" aria-label="前三名候选几何重排明细">
+          <thead>
+            <tr>
+              <th>新排名</th>
+              <th>原排名</th>
+              <th>候选参考图与地点</th>
+              <th>余弦相似度</th>
+              <th>有效匹配 M</th>
+              <th>RANSAC 内点 I</th>
+              <th>内点率</th>
+              <th>局部分 L</th>
+              <th>综合分 F</th>
+              <th>状态 / 操作</th>
+            </tr>
+          </thead>
+          <tbody id="geomRows"></tbody>
+        </table>
+      </div>
+      <div id="matchViewer" class="match-viewer" hidden></div>
+    </section>
     <div class="sectionhead">
       <a class="link" href="#locate"><svg class="icon"><use href="#i-map"/></svg>返回定位地图</a>
-      <a class="link" href="#results">查看实验结果<svg class="icon"><use href="#i-right"/></svg></a>
+      <a class="link" href="#results">查看双模型实验结果与风险覆盖率<svg class="icon"><use href="#i-right"/></svg></a>
     </div>
   </section>
   <section id="resultsPage" aria-label="实验结果" hidden>
     <div class="heading">
-      <div class="row"><h1>实验结果</h1><span class="muted">Campus-20 · DINOv2</span></div>
-      <div class="switch" id="period" role="group" aria-label="选择时段">
-        <button data-period="all">全部</button><button data-period="query_day">白天</button><button data-period="query_dusk">傍晚</button>
+      <div class="row"><h1>实验结果</h1><span class="muted">Campus-20 · 级联融合、风险–覆盖率与空间混淆评测</span></div>
+      <div class="row">
+        <div class="switch" id="resultModel" role="group" aria-label="选择评测模型">
+          <button data-model="both">双模型对照</button>
+          <button data-model="dinov2-small">DINOv2 Small</button>
+          <button data-model="resnet50-v2">ResNet50</button>
+        </div>
+        <div class="switch" id="period" role="group" aria-label="选择时段">
+          <button data-period="all">全部 (120)</button><button data-period="query_day">白天 (60)</button><button data-period="query_dusk">傍晚 (60)</button>
+        </div>
       </div>
     </div>
     <div class="report">
       <section class="change panel pad">
         <h2 id="deltaTitle"></h2>
-        <div class="metric"><strong id="delta"></strong>个百分点</div>
+        <div class="metric"><strong id="delta"></strong><span id="deltaUnit"></span></div>
         <p id="deltaText"></p>
         <div id="hits"></div>
       </section>
       <section class="panel pad chart">
-        <div class="row"><h2>地点命中率对比</h2><div class="keys"><span>Top-1 首选</span><span>Top-5 投票</span></div></div>
-        <div id="comparisons"></div>
-        <p class="note">命中率按最终预测的地点计算。Recall@5 只要求前五张中至少有一张来自真实地点。</p>
+        <div class="row"><h2>六种检索与级联融合策略命中率对比（完整参考库 60 张）</h2><span class="muted" id="chartScope"></span></div>
+        <div id="dualTableWrap" class="table-wrap"></div>
+        <div class="cross-callout" id="crossCallout"></div>
+      </section>
+    </div>
+    <div class="analytics extra-analytics">
+      <section class="panel pad">
+        <div class="row">
+          <h2>异地点分差 Δ 风险–覆盖率曲线</h2>
+          <span class="muted">按 Δ 从高到低逐步纳入查询的错误率</span>
+        </div>
+        <div id="rcChartWrap" class="rc-wrap"></div>
+        <p class="note">ResNet50 在高分差前 80% 覆盖率区间（Δ &gt; τ）风险为 0%；级联融合（Cascade）将全覆盖风险从 8.33% 压低至 2.50%。</p>
+      </section>
+      <section class="panel pad">
+        <div class="row">
+          <h2>校园空间误判模式拆解</h2>
+          <span class="muted">同路线相邻楼群混淆 vs 跨片区相似立面混淆</span>
+        </div>
+        <div id="spatialTableWrap" class="table-wrap"></div>
+        <p class="note">同片区混淆主要集中在西段理工楼群（P16 三馆 / P17 化学馆 / P20 数学馆）；跨片区混淆主要源于对称窗格立面（如北段 P05 图书馆 ↔ 东南段 P15 培训中心）。</p>
       </section>
     </div>
     <div class="sectionhead">
       <div class="row"><h2>案例回放</h2><span id="caseCount" class="tag"></span></div>
-      <div class="switch" id="outcome" role="group" aria-label="选择投票结果">
-        <button data-outcome="miss">投票误判</button><button data-outcome="hit">投票命中</button>
+      <div class="row">
+        <select id="caseModelFilter" aria-label="案例所属模型">
+          <option value="dinov2-small">DINOv2 案例</option>
+          <option value="resnet50-v2">ResNet50 案例</option>
+        </select>
+        <div class="switch" id="outcome" role="group" aria-label="筛选案例类型">
+          <button data-outcome="improved">加权/级联改进</button>
+          <button data-outcome="triggered">低分差触发 (Δ≤τ)</button>
+          <button data-outcome="vote_miss">等权投票误判</button>
+          <button data-outcome="all">全部查询</button>
+        </div>
       </div>
     </div>
     <div class="cases" id="cases"></div>
@@ -155,10 +250,10 @@
   </section>
   <footer hidden id="footer"><span id="scope"></span><span id="footnote"></span></footer>
 </main>
-<dialog id="picker"><div class="dialoghead"><h2>全部样例</h2><button class="close" aria-label="关闭">×</button></div>
+<dialog id="picker"><div class="dialoghead"><h2>全部正式查询样例</h2><button class="close" aria-label="关闭">×</button></div>
 <div class="filters">
 <select id="split" aria-label="时段"><option value="">所有时段</option><option value="query_day">白天</option><option value="query_dusk">傍晚</option></select>
-<input type="search" id="filter" placeholder="地点名或照片 ID" aria-label="搜索地点"></div>
+<input type="search" id="filter" placeholder="地点名或照片 ID（如 P05、河东餐厅）" aria-label="搜索地点"></div>
 <div id="samples"></div></dialog>
 <dialog id="zoom"><div class="dialoghead"><h2 id="zoomtitle"></h2><button class="close" aria-label="关闭">×</button></div><img id="large" alt="照片大图"></dialog>
 </body></html>

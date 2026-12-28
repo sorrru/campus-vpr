@@ -1,1 +1,2 @@
 -r ../direction-b/requirements.txt
+opencv-python-headless==5.1.0.95

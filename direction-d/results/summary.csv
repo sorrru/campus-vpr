@@ -1,4 +1,4 @@
-﻿split,queries,top1_hits,vote_hits,top1_pct,vote_pct,delta_pp,corrected,introduced
-query_day,60,60,56,100.00,93.33,-6.67,0,4
-query_dusk,60,60,57,100.00,95.00,-5.00,0,3
-all,120,120,113,100.00,94.17,-5.83,0,7
+﻿split,queries,top1_hits,vote_hits,weighted_hits,adaptive_hits,rerank_hits,cascade_hits,top1_pct,vote_pct,weighted_pct,adaptive_pct,rerank_pct,cascade_pct,delta_pp,weighted_delta_pp,adaptive_delta_pp,rerank_delta_pp,cascade_delta_pp,corrected,introduced,weighted_corrected,weighted_introduced,adaptive_corrected,adaptive_introduced,rerank_corrected,rerank_introduced,cascade_corrected,cascade_introduced,triggered_calls
+query_day,60,60,56,60,60,60,60,100.00,93.33,100.00,100.00,100.00,100.00,-6.67,0.00,0.00,0.00,0.00,0,4,0,0,0,0,0,0,0,0,13
+query_dusk,60,60,57,60,60,60,60,100.00,95.00,100.00,100.00,100.00,100.00,-5.00,0.00,0.00,0.00,0.00,0,3,0,0,0,0,0,0,0,0,16
+all,120,120,113,120,120,120,120,100.00,94.17,100.00,100.00,100.00,100.00,-5.83,0.00,0.00,0.00,0.00,0,7,0,0,0,0,0,0,0,0,29

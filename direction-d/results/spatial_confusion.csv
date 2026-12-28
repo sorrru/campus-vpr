@@ -1,0 +1,13 @@
+﻿model,method,label,total_errors,same_route_errors,cross_route_errors,mean_offset_px,max_offset_px,examples
+dinov2-small,E0,Top-1 首选,0,0,0,0.0,0.0,
+dinov2-small,E1,Top-5 等权投票,7,5,2,230.2,571.0,P01_B_left:P01->P10(571px); P05_B_front:P05->P15(254px); P06_B_left:P06->P10(247px)
+dinov2-small,E2,Top-5 加权投票 (τ=0.05),0,0,0,0.0,0.0,
+dinov2-small,Adaptive,分差自适应融合,0,0,0,0.0,0.0,
+dinov2-small,E6,按需几何重排 (SIFT+RANSAC),0,0,0,0.0,0.0,
+dinov2-small,Cascade,几何优先+加权兜底级联,0,0,0,0.0,0.0,
+resnet50-v2,E0,Top-1 首选,10,7,3,213.8,471.8,P06_C_right:P06->P10(247px); P07_C_left:P07->P20(472px); P08_C_right:P08->P02(281px)
+resnet50-v2,E1,Top-5 等权投票,12,11,1,143.9,286.0,P04_B_right:P04->P03(75px); P06_B_left:P06->P08(91px); P06_C_left:P06->P08(91px)
+resnet50-v2,E2,Top-5 加权投票 (τ=0.05),9,6,3,207.6,379.2,P06_C_right:P06->P10(247px); P07_C_right:P07->P15(379px); P08_C_right:P08->P02(281px)
+resnet50-v2,Adaptive,分差自适应融合,9,6,3,207.6,379.2,P06_C_right:P06->P10(247px); P07_C_right:P07->P15(379px); P08_C_right:P08->P02(281px)
+resnet50-v2,E6,按需几何重排 (SIFT+RANSAC),4,2,2,227.9,286.0,P08_C_right:P08->P02(281px); P15_C_front:P15->P11(176px); P15_C_right:P15->P09(286px)
+resnet50-v2,Cascade,几何优先+加权兜底级联,3,1,2,245.1,286.0,P08_C_right:P08->P02(281px); P15_C_right:P15->P09(286px); P16_C_left:P16->P20(168px)

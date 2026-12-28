@@ -17,6 +17,26 @@ def run(*args):
     subprocess.run([str(a) for a in args], check=True, cwd=D)
 
 
+def ensure_packages(specs, optional=False):
+    missing = []
+    for dependency in specs:
+        name, version = dependency.split('==')
+        try:
+            if importlib.metadata.version(name) == version:
+                continue
+        except importlib.metadata.PackageNotFoundError:
+            pass
+        missing.append(dependency)
+    if not missing:
+        return
+    try:
+        run(PY, '-m', 'pip', 'install', *specs)
+    except subprocess.CalledProcessError:
+        if not optional:
+            raise
+        print('可选几何依赖（opencv-python-headless）安装失败，系统将自动使用全局检索与离线几何回放。')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--port', type=int, default=8501)
@@ -34,15 +54,14 @@ def main():
         return
     deps = [s.strip() for s in (B / 'requirements.txt').read_text().splitlines()
             if '==' in s and (not args.replay or s.startswith('Pillow'))]
-    for dependency in deps:
-        name, version = dependency.split('==')
-        try:
-            if importlib.metadata.version(name) == version:
-                continue
-        except importlib.metadata.PackageNotFoundError:
-            pass
-        run(PY, '-m', 'pip', 'install', *deps)
-        break
+    ensure_packages(deps, optional=False)
+
+    opt_req = B / 'optimization/requirements.txt'
+    if not args.replay and opt_req.is_file():
+        opt_deps = [s.strip() for s in opt_req.read_text().splitlines() if '==' in s]
+        if opt_deps:
+            ensure_packages(opt_deps, optional=True)
+
     if not args.replay:
         try:
             run(PY, D / 'download_model.py')
