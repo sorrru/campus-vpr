@@ -4,8 +4,8 @@
 
 ## 报告与答辩
 
-- [方向 A 报告章节（Word）](deliverables/direction-a-report.docx)
-- [方向 A 答辩页（PowerPoint，含讲稿备注）](deliverables/direction-a-defense.pptx)
+- [方向 A 报告章节（Word）](deliverables/direction-a-report.docx) · [报告 PDF](deliverables/direction-a-report.pdf)
+- [方向 A 答辩页（小组统一模板，5 页，含讲稿备注）](deliverables/direction-a-defense.pptx)
 
 ## 给 B、C 的照片与真值
 
@@ -33,3 +33,11 @@ C 按 [`evaluation.csv`](evaluation.csv) 的列名回传逐图结果。每个模
 ```sh
 python3 summarize_recall.py images.csv evaluation.csv
 ```
+
+## 补充实验
+
+[按地点分组的五折内部验证](fivefold/README.md) · [120 张查询的分折清单](fivefold/query_folds.csv)
+
+[分时段实验结果与纠错清单](fivefold/by_period.csv) · [复算脚本](fivefold/summarize.py)
+
+跨视角条件下，按需几何重排使 DINOv2 的首位命中数从 111/120 增至 114/120（白天多 2 张，傍晚多 1 张），ResNet50 从 100/120 增至 104/120（傍晚多 4 张）。两种模型各复核 24 张，均未引入新错误。以上为既有地点的五折内部验证。
