@@ -25,6 +25,8 @@ B 的 DINOv2 候选、五折按需几何重排记录与 C 的双模型（DINOv2 
   - [figures/fusion_comparison.png](figures/fusion_comparison.png)
   - [figures/risk_coverage.png](figures/risk_coverage.png)
   - [figures/spatial_and_case.png](figures/spatial_and_case.png)
+- **新版网页系统运行截图**：
+  - [screenshots/P05_B_front.jpg](screenshots/P05_B_front.jpg) · [screenshots/P06_C_front.jpg](screenshots/P06_C_front.jpg) · [screenshots/fusion.jpg](screenshots/fusion.jpg) · [screenshots/results.jpg](screenshots/results.jpg) · [screenshots/clocktower-extra.jpg](screenshots/clocktower-extra.jpg)
 
 ## 五个答辩现场一键演示样例
 

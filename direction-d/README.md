@@ -8,6 +8,12 @@
   - [双模型六策略命中率与级联纠错对比](figures/fusion_comparison.png)
   - [基于异地点分差 Δ 的风险–覆盖率曲线与三级置信度提示](figures/risk_coverage.png)
   - [校园地图空间混淆分布与指数加权纠偏机制](figures/spatial_and_case.png)
+- **新版 Web 系统界面截图**：
+  - [视觉定位页 · 等权投票跨片区误判偏移连线](screenshots/P05_B_front.jpg)
+  - [视觉定位页 · 低分差触发级联验证与竞争热力圈](screenshots/P06_C_front.jpg)
+  - [融合与重排页 · 指数权重分布与 SIFT+RANSAC 绿色内点连线](screenshots/fusion.jpg)
+  - [实验结果页 · 双模型六策略对比、风险覆盖率曲线与空间混淆统计](screenshots/results.jpg)
+  - [现场上传实时推理 · 钟楼清单外照片定位与毫秒级耗时](screenshots/clocktower-extra.jpg)
 
 ## 复算双模型融合、级联验证与生成插图
 
