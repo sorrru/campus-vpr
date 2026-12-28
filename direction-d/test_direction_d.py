@@ -11,7 +11,7 @@ import app as demo_app
 from evaluate import (
     HERE, Campus, read, summarize, summarize_dual_models,
 )
-from fusion import TAU, assess_confidence, decide
+from fusion import resolve_cascade, TAU, assess_confidence, decide
 
 
 class FusionAndDemoTests(unittest.TestCase):
@@ -104,17 +104,102 @@ class FusionAndDemoTests(unittest.TestCase):
                          ('P17', 'P20', 'P17', 'P17'))
         self.assertTrue(corrected['rerank_detail']['triggered'])
 
-        short_cases = [
-            self.db.case_detail(q, model='dinov2-small', condition='cross')
-            for q in self.db.queries
-            if len(self.db.candidates_for(q, model='dinov2-small', condition='cross')) < 5
-        ]
-        self.assertTrue(len(short_cases) > 0)
-        for c in short_cases:
-            self.assertFalse(c['voting_available'])
-            self.assertIsNone(c['vote'])
-            self.assertIsNone(c['weighted'])
-            self.assertIn(c['rerank'], self.db.places)
+        for model in self.db.model_groups:
+            for q in self.db.queries:
+                rows = self.db.candidates_for(q, model, 'cross')
+                self.assertEqual(len(rows), 5)
+                self.assertTrue(all(self.db.images[r['reference_id']]['view'] !=
+                                    self.db.images[q]['view'] for r in rows))
+        q = 'P06_B_left'
+        rows = self.db.candidates_for(q, condition='cross')
+        with patch.object(self.db, 'candidates_for', return_value=rows[:4]):
+            case = self.db.case_detail(q, condition='cross')
+            self.assertFalse(case['voting_available'])
+            self.assertEqual(case['cascade_stage'], 'top1_fallback')
+            self.assertEqual(case['confidence']['level'], 'low')
+            self.assertNotIn('100%', case['confidence']['reason'])
+
+    def test_degraded_geometry(self):
+        for reason in ('opencv_unavailable', 'cache_unavailable', 'rerank_unavailable'):
+            rd = dict(triggered=False, fallback_reason=reason)
+            self.assertEqual(resolve_cascade('A', 'B', rd), ('B', 'unavailable_weighted'))
+            self.assertEqual(resolve_cascade('A', None, rd, False), ('A', 'unavailable_top1'))
+            self.assertEqual(assess_confidence(.8, .01, .1, {'B': .92}, rd)['level'], 'low')
+
+    def test_cross_and_paired_results(self):
+        rows = [r for m in self.db.model_groups for r in self.db.predictions(m, 'cross')]
+        totals = list(summarize_dual_models(rows))
+        self.assertEqual([r['hits'] for r in totals if r['split']=='all'],
+                         [111,103,111,111,114,114,100,93,100,100,104,103])
+        self.assertEqual([r['query_id'] for r in rows if r['cascade_introduced']], ['P06_C_front'])
+        for r in self.resnet_rows:
+            self.assertEqual(r['cascade_place_id'],
+                             self.db.opt_predictions['resnet50-v2','full',r['query_id']]['E3'])
+        case = self.db.case_detail('P07_C_right', 'resnet50-v2')
+        self.assertEqual((case['vote'], case['weighted'], case['cascade']), ('P07','P15','P07'))
+
+    def test_supplementary_exports(self):
+        from diagnostics import export
+        from evaluate import save
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        with TemporaryDirectory() as tmp:
+            export(self.db, Path(tmp), self.all_rows, self.db.model_groups, summarize_dual_models, save)
+            for path in Path(tmp).glob('*.csv'):
+                self.assertEqual(read(path), read(HERE / 'results' / path.name))
+            rows = read(Path(tmp) / 'sensitivity.csv')
+            self.assertEqual([int(r['hits']) for r in rows if r['k']=='5' and r['tau']=='0.05'],
+                             [120,120,111,117,111,114,100,103])
+
+    def test_risk_endpoints(self):
+        endpoints = [r for r in self.db.risk_coverage_rows() if r['included'] == 120]
+        self.assertEqual([r['risk_Cascade_pct'] for r in endpoints],
+                         ['0.000','5.000','2.500','14.167'])
+        for r in endpoints:
+            self.assertEqual(len([k for k in r if k.startswith('risk_')]), 6)
+
+    def test_dashboard_consistency(self):
+        data = demo_app.catalog_data(self.db)['dashboard']
+        self.assertEqual(len(data['rows']), 480)
+        for model in self.db.model_groups:
+            for gallery in ('full','cross'):
+                for split in ('all','query_day','query_dusk'):
+                    rows = [r for r in data['rows'] if r['model']==model and r['gallery']==gallery
+                            and (split=='all' or r['split']==split)]
+                    self.assertEqual(len(rows), 120 if split=='all' else 60)
+                    scans = [r for r in data['scans'] if r['model']==model and
+                             r['condition']==gallery and r['split']==split and r['k']==5 and r['tau']==0.05]
+                    self.assertEqual(len(scans), 2)
+                    for scan in scans:
+                        self.assertEqual(scan['hits'], sum(r[scan['method']]==r['truth'] for r in rows))
+        self.assertEqual(len(data['times']),720)
+        self.assertEqual(len({(r['query_id'],r['mode']) for r in data['times']}),720)
+
+    def test_dashboard_document_ids(self):
+        import re
+        html = (HERE/'static/index.html').read_text(encoding='utf8')
+        ids = re.findall(r'\sid="([^"]+)"',html)
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertTrue({'overview','board3','gallery','topics','exportRows'} <= set(ids))
+
+    def test_handoff_evidence(self):
+        detail = self.db.case_detail('P17_B_left', condition='cross')
+        winner = detail['rerank_detail']['candidates'][0]
+        self.assertEqual((winner['reference_id'], winner['matches'], winner['inliers']),
+                         ('P17_A_front', 299, 224))
+        self.assertEqual(self.db.case_detail('P06_C_front')['cascade_stage'], 'weighted_fallback')
+
+    def test_release_gallery_and_links(self):
+        import re
+        for p in HERE.glob('*.md'):
+            for link in re.findall(r'\]\(([^)]+)\)', p.read_text(encoding='utf8')):
+                if '://' not in link and not link.startswith('#'):
+                    self.assertTrue((HERE/link.split('#')[0]).exists(), link)
+        for name in ('P05_B_front', 'P06_C_front', 'fusion', 'clocktower-extra',
+                     'results', 'cross', 'cross-failure', 'cpu', 'parameters'):
+            with Image.open(HERE/'screenshots'/(name+'.jpg')) as shot:
+                self.assertGreaterEqual(shot.width, 1280)
+                shot.verify()
 
     def test_saved_rows_and_figures(self):
         dual_cases = [
@@ -137,7 +222,8 @@ class FusionAndDemoTests(unittest.TestCase):
                 read(HERE / 'results' / (name + '.csv')),
                 [{k: str(v) for k, v in r.items()} for r in rows],
             )
-        for fig_name in ('fusion_comparison.png', 'risk_coverage.png', 'spatial_and_case.png'):
+        for fig_name in ('fusion_comparison.png', 'risk_coverage.png', 'spatial_and_case.png',
+                         'cross_and_cpu.png', 'sensitivity.png'):
             fig_path = HERE / 'figures' / fig_name
             self.assertTrue(fig_path.is_file())
             with Image.open(fig_path) as im:
@@ -183,7 +269,7 @@ class FusionAndDemoTests(unittest.TestCase):
             thread.start()
             base = f'http://127.0.0.1:{port}'
             try:
-                for path in ('/', '/style.css', '/app.js', '/analysis.js', '/api/catalog'):
+                for path in ('/', '/style.css', '/app.js', '/analysis.js', '/results.js', '/api/catalog'):
                     with urllib.request.urlopen(base + path, timeout=5) as resp:
                         self.assertEqual(resp.status, 200)
 
@@ -194,6 +280,9 @@ class FusionAndDemoTests(unittest.TestCase):
                     self.assertTrue(payload['rerank_detail']['triggered'])
                     self.assertEqual(payload['opt_figure'], '/opt-figure?id=P06_C_right')
                     self.assertIn('confidence', payload)
+
+                with urllib.request.urlopen(base + '/api/case?id=P17_B_left&model=resnet50-v2&condition=cross', timeout=5) as resp:
+                    self.assertIsNone(json.load(resp)['opt_figure'])
 
                 with urllib.request.urlopen(base + '/opt-figure?id=P17_B_left', timeout=5) as resp:
                     self.assertEqual(resp.status, 200)

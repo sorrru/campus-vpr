@@ -1,0 +1,17 @@
+{
+  "model": "resnet50-v2",
+  "condition": "full",
+  "os": "Linux",
+  "architecture": "x86_64",
+  "python": "3.12.14",
+  "torch": "2.7.0+cpu",
+  "torchvision": "0.22.0+cpu",
+  "opencv": "5.1.0",
+  "pillow": "13.0.0",
+  "numpy": "2.5.5",
+  "threads": 4,
+  "warmup": 10,
+  "rounds": 1,
+  "shared_retrieval": true,
+  "rotating_order": true
+}

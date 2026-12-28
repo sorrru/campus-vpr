@@ -25,6 +25,7 @@ STATIC = {
     '/logo.svg': ('logo.svg', 'image/svg+xml'),
     '/': ('index.html', 'text/html'),
     '/style.css': ('style.css', 'text/css'),
+    '/results.js': ('results.js', 'text/javascript'),
     '/app.js': ('app.js', 'text/javascript'),
     '/analysis.js': ('analysis.js', 'text/javascript'),
 }
@@ -124,14 +125,15 @@ def run_live_rerank(image, rows, threshold):
             'gap': rr_gap_fallback(rows),
             'threshold': threshold,
             'triggered': False,
-            'fallback_reason': 'rerank_unavailable',
+            'fallback_reason': ('large_gap' if (rr_gap_fallback(rows) or 0) > threshold
+                                else 'rerank_unavailable'),
             'local_ms': 0.0,
             'candidates': top,
             'query_size': None,
         }
 
     ref_index = None
-    if has_opencv():
+    if has_opencv() and (rr_gap_fallback(rows) or 0) <= threshold:
         try:
             ref_index = sift_reference_index()
         except (ImportError, OSError, ValueError):
@@ -144,8 +146,8 @@ def run_live_rerank(image, rows, threshold):
         res['fallback_reason'] = 'cache_unavailable'
 
     query_size = None
-    mods = local_matcher()
-    if res['triggered'] and mods is not None:
+    mods = local_matcher() if res['triggered'] else None
+    if mods is not None:
         query_size = list(mods[0].resized(image).size)
         for cand in res['candidates']:
             cand['ref_size'] = resized_dimensions(cand['reference_path'])
@@ -185,7 +187,7 @@ def infer(data, db=None):
             d = decide(rows, tau=TAU, threshold=threshold)
             rerank_detail = run_live_rerank(image, rows, threshold)
             rerank_detail['global_ms'] = global_ms
-            rerank_detail['total_ms'] = round(global_ms + rerank_detail['local_ms'], 3)
+
 
     cascade_place, cascade_stage = resolve_cascade(
         d['top1'], d['weighted'], rerank_detail, voting_available=True
@@ -195,6 +197,7 @@ def infer(data, db=None):
         weight_shares=d['weight_shares'], rerank_detail=rerank_detail,
     )
 
+    rerank_detail['total_ms'] = round((perf_counter() - t0) * 1000, 3)
     return dict(
         d,
         query_id=uid,
@@ -303,7 +306,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.problem('不支持的模型或图库条件。', 400)
             detail = db.case_detail(q, model=model, condition=condition)
             fig = OPT_FIGURES / f'{q}.png'
-            detail['opt_figure'] = f'/opt-figure?id={q}' if fig.is_file() else None
+            detail['opt_figure'] = (f'/opt-figure?id={q}' if model == 'dinov2-small'
+                                    and condition == 'cross' and fig.is_file() else None)
             detail['live_geometry_available'] = has_opencv()
             return self.send_data(detail)
         if url.path == '/api/geometry':
@@ -353,9 +357,45 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_data(result)
 
 
+def dashboard_data(db, full, cross):
+    """Keep the scope explicit, including the fixed population of the CPU benchmark."""
+    from diagnostics import sensitivity
+    rows = []
+    for condition, records in [('full', full), ('cross', cross)]:
+        for r in records:
+            q, model = r['query_id'], r['model']
+            opt = db.opt_predictions[model, condition, q]
+            rows.append(dict(id=q, model=model, gallery=condition, split=r['split'],
+                             truth=r['true_place_id'], gap=opt['gap'], called=bool(r['triggered']),
+                             level=r['confidence_level'], stage=r['cascade_stage'], E3=opt['E3'], E4=opt['E4'],
+                             **{code: r[key+'_place_id'] for code, key, _ in METHODS}))
+    scans = [dict(r, split=split) for model in MODEL_SOURCES for condition in ('full', 'cross')
+             for split in ('all', 'query_day', 'query_dusk')
+             for r in sensitivity(db, model, condition, split)]
+    bench = HERE / 'results/benchmark'
+    try:
+        times = read(bench/'queries.csv')
+        env = json.loads((bench/'environment.json').read_text(encoding='utf8'))
+        expected = {r['id']: r for r in rows if r['model']=='resnet50-v2' and r['gallery']=='full'}
+        modes = ('E0', 'E2', 'E3', 'E4', 'E6', 'Cascade')
+        if (len(times) != len(expected)*len(modes) or
+                {(r['query_id'], r['mode']) for r in times} != {(q,m) for q in expected for m in modes}):
+            raise ValueError('测速记录不完整')
+        for r in times:
+            q, mode = r['query_id'], r['mode']
+            if (r['truth'] != expected[q]['truth'] or r['offline'] != expected[q][mode]
+                    or not 0 <= float(r['combined_ms']) < float('inf') or r['called'] not in ('0','1')):
+                raise ValueError('测速基准不一致')
+    except (OSError, KeyError, TypeError, ValueError):
+        times, env = [], {}
+    return dict(rows=rows, scans=scans, times=times, environment=env)
+
+
 def catalog_data(db):
     """Use the exact verified predictions from evaluate.py. Never mix in uploaded photos."""
     all_rows = list(db.all_model_predictions())
+    from diagnostics import confidence_summary
+    cross = [r for m in MODEL_SOURCES for r in db.predictions(m, 'cross')]
     dual_summary = list(summarize_dual_models(all_rows))
     rc_rows = db.risk_coverage_rows()
     spatial_rows = db.spatial_confusion_rows(all_rows)
@@ -398,6 +438,9 @@ def catalog_data(db):
         'methods': [{'code': c, 'key': k, 'label': lbl} for c, k, lbl in METHODS],
         'models': models_payload,
         'dual_summary': dual_summary,
+        'dashboard': dashboard_data(db, all_rows, cross),
+        'cross_fusion': list(summarize_dual_models(cross)),
+        'confidence_summary': [*confidence_summary(all_rows, 'full'), *confidence_summary(cross, 'cross')],
         'cross_summary': cross_summary,
         'risk_coverage': rc_rows,
         'spatial_confusion': spatial_rows,

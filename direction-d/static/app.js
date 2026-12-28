@@ -1,4 +1,5 @@
-import {el, photo, periodName, MODE_NAMES, renderFusion, setupResults} from './analysis.js';
+import {setupResults} from './results.js';
+import {STAGE_NOTES, el, photo, periodName, MODE_NAMES, renderFusion} from './analysis.js';
 
 const $ = id => document.getElementById(id);
 const place = id => catalog.places[id]?.place_name || id;
@@ -293,7 +294,7 @@ function select(which) {
   $('judgement').textContent = !truth ? '实时推理' : truth === id ? '命中' : '误判';
   $('judgement').classList.toggle('err', !!truth && truth !== id);
 
-  const conf = current.confidence;
+  const conf = mode === 'cascade' ? current.confidence : null;
   const cb = $('confBadge');
   if (conf) {
     cb.textContent = conf.label;
@@ -328,13 +329,6 @@ function enlarge(src, title) {
 $('photo').onclick = () => enlarge($('query').src, $('filename').textContent);
 $('inputPhoto').onclick = () => $('photo').click();
 
-const STAGE_NOTES = {
-  high_gap_top1: '高分差直接采纳 Top-1（零局部开销）',
-  sift_ransac: '低分差由 SIFT+RANSAC 几何内点确认',
-  weighted_fallback: '低分差且几何无支撑 → 自动由 E2 加权投票兜底',
-  top1_fallback: '候选不足 5 张，保留首位预测',
-};
-
 function updateStatusStrip(d, isLive) {
   const rd = d.rerank_detail;
   const strip = $('statusStrip');
@@ -346,9 +340,7 @@ function updateStatusStrip(d, isLive) {
   if (d.confidence && d.confidence.level === 'low') {
     strip.classList.add('warn');
     leftText = d.confidence.reason;
-  } else if (rd.fallback_reason === 'opencv_unavailable' || rd.fallback_reason === 'rerank_unavailable') {
-    strip.classList.add('warn');
-    leftText = `分差 Δ = ${gapStr}（阈值 τ = ${thStr}）· 未安装 OpenCV，级联决策已自动由 E2 加权投票兜底`;
+    if (d.cascade_stage.startsWith('unavailable')) leftText += STAGE_NOTES[d.cascade_stage];
   } else if (rd.triggered) {
     strip.classList.add('triggered');
     leftText = `Δ = ${gapStr} ≤ τ = ${thStr} · ${STAGE_NOTES[d.cascade_stage] || ''}`;
@@ -383,7 +375,7 @@ function render(d, file) {
   $('filename').textContent = isLive
     ? file.name
     : `${d.query_id} · ${periodName[qMeta.split]} · ${d.condition === 'cross' ? '跨视角40张库' : '完整60张库'}`;
-  $('source').textContent = `${d.model_label} · ${isLive ? '实时检索推理' : '预计算回放'}`;
+  $('source').textContent = `${d.model_label} · ${isLive ? '实时检索 · 完整库 60 张' : '预计算回放'}`;
   $('source').classList.toggle('live', isLive);
 
   $('sub-top1').textContent = `首位余弦 ${d.hits[0].similarity.toFixed(4)}`;
@@ -395,7 +387,7 @@ function render(d, file) {
     : '排除同方向后不足 5 张';
   $('sub-rerank').textContent = d.rerank_detail.triggered
     ? (d.rerank_detail.fallback_reason === 'no_local_support' ? '已触发 · 无几何支撑退回首位' : '已触发 SIFT+RANSAC')
-    : (d.rerank_detail.fallback_reason === 'opencv_unavailable' ? '无 OpenCV · 退回首位' : '高分差跳过局部匹配');
+    : (d.cascade_stage.startsWith('unavailable') ? '无法复核 · E6 保留首位' : '高分差跳过局部匹配');
   $('sub-cascade').textContent = STAGE_NOTES[d.cascade_stage] || '推荐最终级联输出';
 
   for (const b of $('shortcuts').querySelectorAll('button')) {

@@ -1,6 +1,15 @@
 // Present server-verified fusion, cascade, confidence, risk-coverage, and spatial diagnostics.
 const $ = id => document.getElementById(id);
 
+export const STAGE_NOTES = {
+  high_gap_top1: '高分差直接采纳 Top-1',
+  sift_ransac: '采用 SIFT + RANSAC 重排结果',
+  weighted_fallback: '几何无支撑，采用 E2 加权投票',
+  top1_fallback: '候选不足，保留首位预测',
+  unavailable_weighted: '未能进行几何复核，采用 E2 加权投票',
+  unavailable_top1: '无法复核或投票，保留首位预测',
+};
+
 export function el(tag, text, cls) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
@@ -142,21 +151,14 @@ export function renderFusion(d, place, enlarge, querySrc, isLive, apiRead) {
   const gapText = d.gap != null ? d.gap.toFixed(4) : 'N/A';
   const thText = rd.threshold != null ? rd.threshold.toFixed(4) : 'N/A';
   $('pipelineGap').textContent = `Δ = ${gapText} vs τ = ${thText}`;
-  $('pipelineAction').textContent = d.cascade_stage === 'sift_ransac'
-    ? 'SIFT+RANSAC 内点确认'
-    : (d.cascade_stage === 'weighted_fallback' ? '几何失效 → E2 加权投票兜底' : '高分差直接输出 Top-1');
+  $('pipelineAction').textContent = STAGE_NOTES[d.cascade_stage];
 
   if (d.voting_available) {
     const counts = Object.entries(d.counts).sort((a, b) => b[1] - a[1]);
     const wSorted = Object.entries(d.weights).sort((a, b) => b[1] - a[1]);
     $('tally').textContent = `等权: ${counts.map(([p, n]) => `${p}×${n}`).join(' ')}　|　加权(τ=0.05): ${wSorted.map(([p, w]) => `${p}=${w.toFixed(2)}`).join(' ')}`;
-    if (d.cascade !== d.rerank) {
-      $('explain').textContent = `单独 E6 因局部无支撑退回 ${place(d.rerank)}，级联融合自动改由加权投票兜底纠正为 ${place(d.cascade)}。`;
-    } else if (d.vote !== d.weighted) {
-      $('explain').textContent = `等权投票选 ${place(d.vote)}，加权投票与级联融合均纠正回 ${place(d.cascade)}。`;
-    } else {
-      $('explain').textContent = `当前最终级联定位为 ${place(d.cascade)}（${d.confidence?.label || ''}）。`;
-    }
+    const prediction = id => place(id) + (d.truth ? (id === d.truth ? '（命中）' : '（误判）') : '');
+    $('explain').textContent = `等权 ${prediction(d.vote)}，加权 ${prediction(d.weighted)}，E6 ${prediction(d.rerank)}，级联 ${prediction(d.cascade)}。`;
   } else {
     $('tally').textContent = '跨视角过滤说明';
     $('explain').textContent = d.voting_note;
@@ -266,32 +268,27 @@ export function renderFusion(d, place, enlarge, querySrc, isLive, apiRead) {
   $('reasonText').textContent = `${gapSentence}${conf ? conf.reason : ''}`;
 
   const badge = $('geomBadge');
-  if (d.cascade_stage === 'weighted_fallback') {
-    badge.textContent = '几何无支撑 → E2 加权投票兜底';
-    badge.className = 'badge verified';
-  } else if (rd.triggered) {
-    badge.textContent = '已触发 SIFT+RANSAC 几何确认';
-    badge.className = 'badge';
-  } else {
-    badge.textContent = '未触发 · 高分差跳过 (Δ > τ)';
-    badge.className = 'badge neutral';
-  }
+  badge.textContent = STAGE_NOTES[d.cascade_stage];
+  badge.className = conf?.level === 'low' ? 'badge warn' : 'badge neutral';
 
   $('geomMeta').textContent = isLive && rd.global_ms != null
-    ? `全局检索 ${rd.global_ms.toFixed(1)} ms · 局部几何 ${rd.local_ms.toFixed(1)} ms · 合计 ${rd.total_ms.toFixed(1)} ms`
+    ? `全局检索 ${rd.global_ms.toFixed(1)} ms · 局部几何 ${rd.local_ms.toFixed(1)} ms · 检索至决策 ${rd.total_ms.toFixed(1)} ms`
     : `数据来源：${rd.source === 'replay' ? `五折内部验证回放（第 ${rd.fold} 折阈值）` : '实时推理'}`;
 
   $('geomSummary').textContent = rd.triggered
     ? `当前查询满足 Δ (${gapText}) ≤ τ (${thText})，对全局前 3 张参考照片提取 SIFT 特征点并用 RANSAC 拟合单应矩阵。${REASON_LABELS[rd.fallback_reason] || ''}`
-    : `当前查询满足 Δ (${gapText}) > τ (${thText})（或缺少局部几何环境）：${REASON_LABELS[rd.fallback_reason] || '跳过局部计算以节省响应耗时'}。`;
+    : STAGE_NOTES[d.cascade_stage];
 
   const tbody = $('geomRows');
   tbody.replaceChildren();
   const viewer = $('matchViewer');
+  viewer.requestToken = null;
   viewer.hidden = true;
   viewer.replaceChildren();
 
   async function showPairMatch(cand) {
+    const token = Symbol();
+    viewer.requestToken = token;
     if (cand.points_query && rd.query_size && cand.ref_size) {
       renderSvgCorrespondence(viewer, querySrc, cand.reference_id, place(cand.place_id), {
         query_size: rd.query_size,
@@ -307,9 +304,10 @@ export function renderFusion(d, place, enlarge, querySrc, isLive, apiRead) {
       viewer.textContent = '正在实时提取特征点并绘制 RANSAC 内点连线…';
       try {
         const geom = await apiRead(`/api/geometry?id=${encodeURIComponent(d.query_id)}&ref=${encodeURIComponent(cand.reference_id)}`);
+        if (viewer.requestToken !== token) return;
         renderSvgCorrespondence(viewer, querySrc, cand.reference_id, place(cand.place_id), geom);
       } catch (err) {
-        viewer.textContent = err.message;
+        if (viewer.requestToken === token) viewer.textContent = err.message;
       }
     }
   }
@@ -359,332 +357,4 @@ export function renderFusion(d, place, enlarge, querySrc, isLive, apiRead) {
       viewer.append(head, fig);
     }
   }
-}
-
-function renderRiskCoverageSvg(catalog) {
-  const wrap = $('rcChartWrap');
-  wrap.replaceChildren();
-  const rows = (catalog.risk_coverage || []).filter(r => r.model === 'resnet50-v2' && r.condition === 'full');
-  if (!rows.length) return;
-
-  const ns = 'http://www.w3.org/2000/svg';
-  const W = 540, H = 225, padL = 46, padR = 18, padT = 18, padB = 34;
-  const plotW = W - padL - padR, plotH = H - padT - padB;
-  const maxRisk = 12;
-
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.setAttribute('class', 'rc-svg');
-
-  const xOf = cov => padL + (cov / 100) * plotW;
-  const yOf = risk => padT + plotH - (Math.min(maxRisk, risk) / maxRisk) * plotH;
-
-  // Grid & axes
-  for (const rVal of [0, 3, 6, 9, 12]) {
-    const y = yOf(rVal);
-    const gl = document.createElementNS(ns, 'line');
-    gl.setAttribute('x1', padL); gl.setAttribute('x2', W - padR);
-    gl.setAttribute('y1', y); gl.setAttribute('y2', y);
-    gl.setAttribute('stroke', '#e7ebf3');
-    const lb = document.createElementNS(ns, 'text');
-    lb.setAttribute('x', padL - 7); lb.setAttribute('y', y + 4);
-    lb.setAttribute('text-anchor', 'end'); lb.setAttribute('font-size', '11'); lb.setAttribute('fill', '#66738b');
-    lb.textContent = rVal + '%';
-    svg.append(gl, lb);
-  }
-  for (const cVal of [20, 40, 60, 80, 100]) {
-    const x = xOf(cVal);
-    const lb = document.createElementNS(ns, 'text');
-    lb.setAttribute('x', x); lb.setAttribute('y', H - 10);
-    lb.setAttribute('text-anchor', 'middle'); lb.setAttribute('font-size', '11'); lb.setAttribute('fill', '#66738b');
-    lb.textContent = cVal + '% 覆盖';
-    svg.append(lb);
-  }
-
-  // 80% trigger threshold vertical line
-  const x80 = xOf(80);
-  const vLine = document.createElementNS(ns, 'line');
-  vLine.setAttribute('x1', x80); vLine.setAttribute('x2', x80);
-  vLine.setAttribute('y1', padT); vLine.setAttribute('y2', padT + plotH);
-  vLine.setAttribute('stroke', '#9a5b08'); vLine.setAttribute('stroke-dasharray', '5 4');
-  const vTxt = document.createElementNS(ns, 'text');
-  vTxt.setAttribute('x', x80 - 6); vTxt.setAttribute('y', padT + 13);
-  vTxt.setAttribute('text-anchor', 'end'); vTxt.setAttribute('font-size', '11'); vTxt.setAttribute('fill', '#9a5b08');
-  vTxt.textContent = '80% 高分差分界 (τ)';
-  svg.append(vLine, vTxt);
-
-  const series = [
-    ['risk_E1_pct', '#be4126', 'E1 等权 (10.0%)', '4 3'],
-    ['risk_E0_pct', '#66738b', 'E0 Top-1 (8.33%)', ''],
-    ['risk_E2_pct', '#514cdb', 'E2 加权 (7.50%)', ''],
-    ['risk_Cascade_pct', '#087964', 'Cascade 级联 (2.50%)', ''],
-  ];
-  series.forEach(([col, stroke, label, dash], idx) => {
-    const pts = rows.map(r => `${xOf(Number(r.coverage_pct)).toFixed(1)},${yOf(Number(r[col])).toFixed(1)}`).join(' ');
-    const poly = document.createElementNS(ns, 'polyline');
-    poly.setAttribute('fill', 'none');
-    poly.setAttribute('stroke', stroke);
-    poly.setAttribute('stroke-width', col === 'risk_Cascade_pct' ? '2.8' : '2');
-    if (dash) poly.setAttribute('stroke-dasharray', dash);
-    poly.setAttribute('points', pts);
-    svg.append(poly);
-
-    const lx = padL + 10 + (idx % 2) * 175, ly = padT + 12 + Math.floor(idx / 2) * 18;
-    const dot = document.createElementNS(ns, 'rect');
-    dot.setAttribute('x', lx); dot.setAttribute('y', ly - 8);
-    dot.setAttribute('width', '12'); dot.setAttribute('height', '4');
-    dot.setAttribute('fill', stroke);
-    const lt = document.createElementNS(ns, 'text');
-    lt.setAttribute('x', lx + 17); lt.setAttribute('y', ly - 2);
-    lt.setAttribute('font-size', '11'); lt.setAttribute('fill', '#2b364d'); lt.setAttribute('font-weight', '600');
-    lt.textContent = label;
-    svg.append(dot, lt);
-  });
-
-  wrap.append(svg);
-}
-
-function renderSpatialTable(catalog) {
-  const wrap = $('spatialTableWrap');
-  wrap.replaceChildren();
-  const rows = (catalog.spatial_confusion || []).filter(r =>
-    (r.model === 'dinov2-small' && (r.method === 'E1' || r.method === 'Cascade')) ||
-    (r.model === 'resnet50-v2' && ['E0', 'E1', 'E2', 'E6', 'Cascade'].includes(r.method))
-  );
-  const tbl = el('table', undefined, 'dual-table');
-  const thead = el('thead'), trH = el('tr');
-  ['模型与策略', '总误判', '同路线相邻混淆', '跨片区立面混淆', '平均偏移 (px)'].forEach(h => trH.append(el('th', h)));
-  thead.append(trH);
-  const tbody = el('tbody');
-  for (const r of rows) {
-    const tr = el('tr');
-    if (r.method === 'Cascade') tr.className = 'best-row';
-    const mName = r.model === 'dinov2-small' ? 'DINOv2' : 'ResNet50';
-    tr.append(
-      el('td', `${mName} · ${r.method}`),
-      el('td', `${r.total_errors} 张`),
-      el('td', `${r.same_route_errors} 张`),
-      el('td', `${r.cross_route_errors} 张`),
-      el('td', `${r.mean_offset_px} px`),
-    );
-    tbody.append(tr);
-  }
-  tbl.append(thead, tbody);
-  wrap.append(tbl);
-}
-
-export function setupResults(catalog, place, replay) {
-  let activeModel = 'both', period = 'all', outcome = 'improved', page = 0;
-  let caseModel = 'dinov2-small';
-  const size = 8;
-
-  const dualMap = {};
-  for (const row of catalog.dual_summary) {
-    dualMap[`${row.model}|${row.split}|${row.method}`] = row;
-  }
-
-  renderRiskCoverageSvg(catalog);
-  renderSpatialTable(catalog);
-
-  function renderSummaryCardAndTable() {
-    pressed('resultModel', 'model', activeModel);
-    pressed('period', 'period', period);
-    const n = dualMap[`dinov2-small|${period}|E0`].queries;
-    $('chartScope').textContent = `${periodName[period]} · ${n} 张查询`;
-
-    const wrap = $('dualTableWrap');
-    wrap.replaceChildren();
-    const tbl = el('table', undefined, 'dual-table');
-    const thead = el('thead');
-    const trHead = el('tr');
-
-    if (activeModel === 'both') {
-      const rE0 = dualMap[`resnet50-v2|${period}|E0`];
-      const rE2 = dualMap[`resnet50-v2|${period}|E2`];
-      const rCas = dualMap[`resnet50-v2|${period}|Cascade`];
-      const dE1 = dualMap[`dinov2-small|${period}|E1`];
-      const dCas = dualMap[`dinov2-small|${period}|Cascade`];
-      $('deltaTitle').textContent = `${periodName[period]}查询 · 级联融合 (E6→E2) 净收益`;
-      const gain = (Number(rCas.accuracy_pct) - Number(rE0.accuracy_pct)).toFixed(2);
-      $('delta').textContent = (Number(gain) >= 0 ? '+' : '') + gain;
-      $('deltaUnit').textContent = 'pp (ResNet50 相对 Top-1)';
-      $('deltaText').textContent = `在 ${n} 张${periodName[period]}查询上，几何优先+加权兜底级联（Cascade）在 DINOv2 上消除等权投票误判保持 ${dCas.accuracy_pct}%，在 ResNet50 上从 Top-1 的 ${rE0.accuracy_pct}% 提升至全项目最高 ${rCas.accuracy_pct}%（零新增误判）。`;
-      $('hits').replaceChildren();
-      for (const [lbl, val] of [
-        ['DINOv2 级联 / 等权', `${dCas.hits}/${n} vs ${dE1.hits}/${n}`],
-        ['ResNet50 加权 / Top-1', `${rE2.hits}/${n} vs ${rE0.hits}/${n}`],
-        ['ResNet50 单独几何 (E6)', `${dualMap[`resnet50-v2|${period}|E6`].hits}/${n} (触发 ${rCas.triggered_calls})`],
-        ['★ ResNet50 级联 (Cascade)', `${rCas.hits}/${n} (${rCas.accuracy_pct}%)`],
-      ]) {
-        const box = el('div');
-        box.append(el('span', lbl), el('b', val));
-        $('hits').append(box);
-      }
-
-      ['方法编号与策略', 'DINOv2 Small 命中率', 'DINOv2 纠正/误改', 'ResNet50 命中率', 'ResNet50 纠正/误改'].forEach(h => trHead.append(el('th', h)));
-      thead.append(trHead);
-      const tbody = el('tbody');
-      for (const m of catalog.methods) {
-        const dRow = dualMap[`dinov2-small|${period}|${m.code}`];
-        const rRow = dualMap[`resnet50-v2|${period}|${m.code}`];
-        const tr = el('tr');
-        if (m.code === 'Cascade') tr.className = 'best-row';
-        else if (m.code === 'E2' || m.code === 'E6') tr.className = 'highlight';
-
-        const tdD = el('td');
-        const barD = el('span', undefined, 'bar-inline');
-        const iD = el('i'); iD.style.width = `${Math.max(4, Number(dRow.accuracy_pct) * 0.70)}px`;
-        barD.append(iD, el('strong', `${percent(dRow.accuracy_pct)} (${dRow.hits}/${n})`));
-        tdD.append(barD);
-
-        const tdR = el('td');
-        const barR = el('span', undefined, 'bar-inline alt');
-        const iR = el('i'); iR.style.width = `${Math.max(4, Number(rRow.accuracy_pct) * 0.70)}px`;
-        barR.append(iR, el('strong', `${percent(rRow.accuracy_pct)} (${rRow.hits}/${n})`));
-        tdR.append(barR);
-
-        tr.append(
-          el('td', `${m.code} · ${m.label}`),
-          tdD,
-          el('td', m.code === 'E0' ? '基线' : `+${dRow.corrected} / −${dRow.introduced}`),
-          tdR,
-          el('td', m.code === 'E0' ? '基线' : `+${rRow.corrected} / −${rRow.introduced}`),
-        );
-        tbody.append(tr);
-      }
-      tbl.append(thead, tbody);
-    } else {
-      const mLabel = catalog.models[activeModel].label;
-      const e0 = dualMap[`${activeModel}|${period}|E0`];
-      const e1 = dualMap[`${activeModel}|${period}|E1`];
-      const e2 = dualMap[`${activeModel}|${period}|E2`];
-      const cas = dualMap[`${activeModel}|${period}|Cascade`];
-      $('deltaTitle').textContent = `${mLabel} · ${periodName[period]}级联收益`;
-      const diff = (Number(cas.accuracy_pct) - Number(e1.accuracy_pct)).toFixed(2);
-      $('delta').textContent = (Number(diff) >= 0 ? '+' : '') + diff;
-      $('deltaUnit').textContent = 'pp (级联融合 相对 等权投票)';
-      $('deltaText').textContent = `${mLabel} 在 ${n} 张${periodName[period]}查询上：Top-1 命中 ${e0.hits}/${n}，等权投票 ${e1.hits}/${n}，加权投票 ${e2.hits}/${n}，几何+加权级联融合 ${cas.hits}/${n}（仅触发 ${cas.triggered_calls} 张低分差查询）。`;
-      $('hits').replaceChildren();
-      for (const code of ['E0', 'E1', 'E2', 'Cascade']) {
-        const r = dualMap[`${activeModel}|${period}|${code}`];
-        const box = el('div');
-        box.append(el('span', `${r.method} ${r.label.split(' ')[0]}`), el('b', `${r.hits} / ${n}`));
-        $('hits').append(box);
-      }
-
-      ['方法编号与策略', '命中数', '地点命中率', '相对 Top-1 (pp)', '纠正 / 新增误判', '按需触发数'].forEach(h => trHead.append(el('th', h)));
-      thead.append(trHead);
-      const tbody = el('tbody');
-      for (const m of catalog.methods) {
-        const r = dualMap[`${activeModel}|${period}|${m.code}`];
-        const tr = el('tr');
-        if (m.code === 'Cascade') tr.className = 'best-row';
-        else if (m.code === 'E2' || m.code === 'E6') tr.className = 'highlight';
-        tr.append(
-          el('td', `${m.code} · ${m.label}`),
-          el('td', `${r.hits} / ${n}`),
-          el('td', percent(r.accuracy_pct)),
-          el('td', (Number(r.delta_pp) > 0 ? '+' : '') + r.delta_pp + ' pp'),
-          el('td', m.code === 'E0' ? '基线' : `纠正 ${r.corrected} / 误改 ${r.introduced}`),
-          el('td', ['Adaptive', 'E6', 'Cascade'].includes(m.code) ? `${r.triggered_calls} / ${n}` : '—'),
-        );
-        tbody.append(tr);
-      }
-      tbl.append(thead, tbody);
-    }
-    wrap.append(tbl);
-
-    const crossD0 = catalog.cross_summary.find(r => r.model === 'dinov2-small' && r.split === period && r.mode === 'E0');
-    const crossD6 = catalog.cross_summary.find(r => r.model === 'dinov2-small' && r.split === period && r.mode === 'E6');
-    const crossR0 = catalog.cross_summary.find(r => r.model === 'resnet50-v2' && r.split === period && r.mode === 'E0');
-    const crossR6 = catalog.cross_summary.find(r => r.model === 'resnet50-v2' && r.split === period && r.mode === 'E6');
-    const callout = $('crossCallout');
-    callout.replaceChildren();
-    if (crossD0 && crossD6 && crossR0 && crossR6) {
-      callout.append(
-        el('span', `跨视角 40 张子库消融：DINOv2 从 ${crossD0.hits}/${crossD0.n} 提升至 E6 的 ${crossD6.hits}/${crossD6.n}（触发 ${crossD6.calls} 张）；ResNet50 从 ${crossR0.hits}/${crossR0.n} 提升至 ${crossR6.hits}/${crossR6.n}（触发 ${crossR6.calls} 张）。`),
-      );
-      const jump = el('button', '回放 P17 跨视角几何纠错样例 ›', 'mini-btn');
-      jump.onclick = () => replay('P17_B_left', 'dinov2-small', 'cross');
-      callout.append(jump);
-    }
-  }
-
-  function updateCases() {
-    pressed('outcome', 'outcome', outcome);
-    const queries = Object.entries(catalog.models[caseModel].queries);
-    const rows = queries.filter(([, q]) => {
-      if (period !== 'all' && q.split !== period) return false;
-      if (outcome === 'improved') {
-        return (q.cascade === q.place_id && (q.vote !== q.place_id || q.top1 !== q.place_id || q.rerank !== q.place_id))
-          || (q.weighted === q.place_id && (q.vote !== q.place_id || q.top1 !== q.place_id));
-      }
-      if (outcome === 'triggered') return q.triggered;
-      if (outcome === 'vote_miss') return q.vote !== q.place_id;
-      return true;
-    });
-
-    const pages = Math.max(1, Math.ceil(rows.length / size));
-    if (page >= pages) page = 0;
-    $('caseCount').textContent = `${rows.length} 张`;
-    $('cases').replaceChildren();
-
-    for (const [id, q] of rows.slice(page * size, (page + 1) * size)) {
-      const item = el('button', undefined, 'case panel');
-      const img = image(photo(id) + '&size=small', '');
-      img.loading = 'lazy';
-      const meta = el('span');
-      meta.append(
-        el('small', `${periodName[q.split]} · ${id} · Δ=${q.gap.toFixed(3)}`),
-        el('strong', `${q.place_id} ${place(q.place_id)}`),
-      );
-      let tagText = `级联: ${place(q.cascade)} (${q.confidence_label})`;
-      let cls = q.cascade === q.place_id ? 'ok' : 'info-tag';
-      if (q.rerank !== q.place_id && q.cascade === q.place_id) {
-        tagText = `几何无支撑 → 加权兜底命中 ${place(q.cascade)}`;
-        cls = 'ok';
-      } else if (outcome === 'vote_miss') {
-        tagText = `等权误判 ${place(q.vote)} → 级联 ${place(q.cascade)}`;
-        cls = q.cascade === q.place_id ? 'ok' : 'wrong';
-      } else if (q.top1 !== q.place_id && q.cascade === q.place_id) {
-        tagText = `首位误判 ${place(q.top1)} → 级联纠正 ${place(q.cascade)}`;
-        cls = 'ok';
-      }
-      meta.append(el('span', tagText, cls));
-      item.title = `查看 ${id} (${catalog.models[caseModel].label}) 的候选融合与几何验证`;
-      item.append(img, meta, el('span', '›', 'arrow'));
-      item.onclick = () => replay(id, caseModel, 'full');
-      $('cases').append(item);
-    }
-    if (!rows.length) $('cases').append(el('p', '当前筛选条件下没有匹配案例。'));
-    $('pager').hidden = pages < 2;
-    $('prev').disabled = page === 0;
-    $('next').disabled = page >= pages - 1;
-    $('pageCount').textContent = `${page + 1} / ${pages}`;
-  }
-
-  for (const b of $('resultModel').children) {
-    b.onclick = () => {
-      activeModel = b.dataset.model;
-      if (activeModel !== 'both') {
-        caseModel = activeModel;
-        $('caseModelFilter').value = caseModel;
-      }
-      page = 0;
-      renderSummaryCardAndTable();
-      updateCases();
-    };
-  }
-  for (const b of $('period').children) {
-    b.onclick = () => { period = b.dataset.period; page = 0; renderSummaryCardAndTable(); updateCases(); };
-  }
-  $('caseModelFilter').onchange = () => { caseModel = $('caseModelFilter').value; page = 0; updateCases(); };
-  for (const b of $('outcome').children) {
-    b.onclick = () => { outcome = b.dataset.outcome; page = 0; updateCases(); };
-  }
-  $('prev').onclick = () => { page--; updateCases(); };
-  $('next').onclick = () => { page++; updateCases(); };
-
-  renderSummaryCardAndTable();
-  updateCases();
 }

@@ -37,7 +37,7 @@
     </nav>
     <div class="tools">
       <button id="browse" disabled><svg class="icon"><use href="#i-grid"/></svg>全部样例</button>
-      <button id="upload" disabled title="支持点击选择、拖拽图片或直接按 Ctrl+V 粘贴截图"><svg class="icon"><use href="#i-upload"/></svg>上传 / Ctrl+V</button>
+      <button id="upload" disabled title="实时上传使用 DINOv2 完整库，支持拖拽或 Ctrl+V 粘贴"><svg class="icon"><use href="#i-upload"/></svg>上传 / Ctrl+V</button>
       <input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
     </div>
   </div>
@@ -62,7 +62,7 @@
     <div class="shortcuts" id="shortcuts">
       <span>90s 演示样例</span>
       <button data-id="P05_B_front" data-model="dinov2-small" data-condition="full">① 图书馆 · 高分差跳过 + 加权纠偏</button>
-      <button data-id="P06_C_front" data-model="dinov2-small" data-condition="full">② 河东餐厅 · 低分差触发验证</button>
+      <button data-id="P06_C_front" data-model="dinov2-small" data-condition="full">② 河东餐厅 · 低分差加权兜底</button>
       <button data-id="P17_B_left" data-model="dinov2-small" data-condition="cross">③ 化学馆 · 跨视角几何纠错</button>
       <button data-id="P17_C_front" data-model="resnet50-v2" data-condition="full">④ 化学馆 · ResNet50 加权纠错</button>
       <button data-id="P15_C_front" data-model="resnet50-v2" data-condition="full">⑤ 培训中心 · 几何失效加权兜底</button>
@@ -185,68 +185,38 @@
   </section>
   <section id="resultsPage" aria-label="实验结果" hidden>
     <div class="heading">
-      <div class="row"><h1>实验结果</h1><span class="muted">Campus-20 · 级联融合、风险–覆盖率与空间混淆评测</span></div>
-      <div class="row">
-        <div class="switch" id="resultModel" role="group" aria-label="选择评测模型">
-          <button data-model="both">双模型对照</button>
-          <button data-model="dinov2-small">DINOv2 Small</button>
-          <button data-model="resnet50-v2">ResNet50</button>
-        </div>
-        <div class="switch" id="period" role="group" aria-label="选择时段">
-          <button data-period="all">全部 (120)</button><button data-period="query_day">白天 (60)</button><button data-period="query_dusk">傍晚 (60)</button>
-        </div>
+      <div class="row"><h1>实验结果</h1><span id="scopeInfo" class="muted" aria-live="polite"></span></div>
+      <button class="download" id="exportRows">↓ 导出当前预测 CSV</button>
+    </div>
+    <div class="filters3">
+      <div class="switch" id="resultModel" role="group" aria-label="模型">
+        <button data-model="both">双模型对照</button><button data-model="dinov2-small">DINOv2</button><button data-model="resnet50-v2">ResNet50</button>
+      </div>
+      <div class="switch" id="gallery" role="group" aria-label="参考库">
+        <button data-gallery="full">完整库 · 60 张</button><button data-gallery="cross">跨视角 · 40 张</button>
+      </div>
+      <div class="switch" id="period" role="group" aria-label="时段">
+        <button data-period="all">全部 (120)</button><button data-period="query_day">白天 (60)</button><button data-period="query_dusk">傍晚 (60)</button>
       </div>
     </div>
-    <div class="report">
-      <section class="change panel pad">
-        <h2 id="deltaTitle"></h2>
-        <div class="metric"><strong id="delta"></strong><span id="deltaUnit"></span></div>
-        <p id="deltaText"></p>
-        <div id="hits"></div>
-      </section>
-      <section class="panel pad chart">
-        <div class="row"><h2>六种检索与级联融合策略命中率对比（完整参考库 60 张）</h2><span class="muted" id="chartScope"></span></div>
-        <div id="dualTableWrap" class="table-wrap"></div>
-        <div class="cross-callout" id="crossCallout"></div>
-      </section>
+    <div id="board3"></div>
+    <div class="switch topics" id="topics" role="group" aria-label="分析主题">
+      <button data-tab="quality">置信度与风险</button><button data-tab="params">参数敏感性</button><button data-tab="speed">CPU 耗时</button>
     </div>
-    <div class="analytics extra-analytics">
-      <section class="panel pad">
-        <div class="row">
-          <h2>异地点分差 Δ 风险–覆盖率曲线</h2>
-          <span class="muted">按 Δ 从高到低逐步纳入查询的错误率</span>
-        </div>
-        <div id="rcChartWrap" class="rc-wrap"></div>
-        <p class="note">ResNet50 在高分差前 80% 覆盖率区间（Δ &gt; τ）风险为 0%；级联融合（Cascade）将全覆盖风险从 8.33% 压低至 2.50%。</p>
-      </section>
-      <section class="panel pad">
-        <div class="row">
-          <h2>校园空间误判模式拆解</h2>
-          <span class="muted">同路线相邻楼群混淆 vs 跨片区相似立面混淆</span>
-        </div>
-        <div id="spatialTableWrap" class="table-wrap"></div>
-        <p class="note">同片区混淆主要集中在西段理工楼群（P16 三馆 / P17 化学馆 / P20 数学馆）；跨片区混淆主要源于对称窗格立面（如北段 P05 图书馆 ↔ 东南段 P15 培训中心）。</p>
-      </section>
-    </div>
+    <div id="diagnosis"></div>
     <div class="sectionhead">
-      <div class="row"><h2>案例回放</h2><span id="caseCount" class="tag"></span></div>
+      <h2>案例回放 <small id="caseCount"></small></h2>
       <div class="row">
-        <select id="caseModelFilter" aria-label="案例所属模型">
-          <option value="dinov2-small">DINOv2 案例</option>
-          <option value="resnet50-v2">ResNet50 案例</option>
-        </select>
-        <div class="switch" id="outcome" role="group" aria-label="筛选案例类型">
-          <button data-outcome="improved">加权/级联改进</button>
-          <button data-outcome="triggered">低分差触发 (Δ≤τ)</button>
-          <button data-outcome="vote_miss">等权投票误判</button>
-          <button data-outcome="all">全部查询</button>
+        <select id="caseModelFilter" aria-label="案例模型"><option value="dinov2-small">DINOv2</option><option value="resnet50-v2">ResNet50</option></select>
+        <div class="switch compact" id="outcome" role="group" aria-label="案例类型">
+          <button data-outcome="improved">加权或级联改进</button><button data-outcome="miss">级联误判</button>
+          <button data-outcome="high">高置信误判</button><button data-outcome="triggered">触发验证</button>
+          <button data-outcome="vote">等权误判</button><button data-outcome="all">全部</button>
         </div>
       </div>
     </div>
     <div class="cases" id="cases"></div>
-    <div class="pager" id="pager">
-      <button id="prev">上一页</button><span id="pageCount"></span><button id="next">下一页</button>
-    </div>
+    <div class="pager" id="pager"><button id="prev">上一页</button><span id="pageCount"></span><button id="next">下一页</button></div>
   </section>
   <footer hidden id="footer"><span id="scope"></span><span id="footnote"></span></footer>
 </main>

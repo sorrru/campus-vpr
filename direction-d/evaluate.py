@@ -69,6 +69,31 @@ class Campus:
         self.opt_evidence = self._load_opt_evidence()
         self.model_groups = {m: self.load_candidates(m) for m in MODEL_SOURCES}
         self.groups = self.model_groups['dinov2-small']
+        self.cross_groups = {m: self.load_cross(m) for m in MODEL_SOURCES}
+
+    def load_cross(self, model):
+        # C scores all 60 references, excludes the query view, then exports five.
+        groups = defaultdict(list)
+        for row in read(HERE / 'inputs' / f'top5_{model}_cross.csv'):
+            q, rid = row['query_id'], row['reference_id']
+            ref = self.images[rid]
+            score = float(row['similarity'])
+            if (ref['split'] != 'reference' or ref['view'] == self.queries[q]['view']
+                    or ref['place_id'] != row['place_id'] or not abs(score) <= 1.00001):
+                raise ValueError(f'跨视角参考图或分数无效 {model} {q} {rid}')
+            groups[q].append(dict(row, model=model, rank=int(row['rank']),
+                                  reference_path='direction-a/' + ref['path'], similarity=score))
+        if groups.keys() != self.queries.keys():
+            raise ValueError(f'{model} 跨视角查询不完整')
+        for q, rows in groups.items():
+            rows.sort(key=lambda r: r['rank'])
+            opt = self.opt_predictions[model, 'cross', q]
+            d = decide(rows, threshold=opt['threshold'])
+            if (len(rows) != K or opt['truth'] != self.queries[q]['place_id']
+                    or d['top1'] != opt['E0'] or d['adaptive_triggered'] != opt['triggered']
+                    or not isclose(d['gap'], opt['gap'], abs_tol=3e-6)):
+                raise ValueError(f'{model} {q} 跨视角候选与 B 不一致')
+        return dict(groups)
 
     def _load_opt_predictions(self):
         table = {}
@@ -164,12 +189,7 @@ class Campus:
         raw = self.model_groups[model][query_id]
         if condition == 'full':
             return [dict(r) for r in raw]
-        q_view = self.images[query_id]['view']
-        filtered = [dict(r) for r in raw if self.images[r['reference_id']]['view'] != q_view]
-        for idx, row in enumerate(filtered, 1):
-            row['full_rank'] = row['rank']
-            row['rank'] = idx
-        return filtered
+        return [dict(r) for r in self.cross_groups[model][query_id]]
 
     def deployment_threshold(self, model='dinov2-small'):
         return float(self.opt_config['deployment'][model]['threshold'])
@@ -269,10 +289,10 @@ class Campus:
             rerank_detail=rerank_detail,
         )
 
-    def predictions(self, model='dinov2-small'):
+    def predictions(self, model='dinov2-small', condition='full'):
         for q, meta in self.queries.items():
-            detail = self.case_detail(q, model=model, condition='full')
-            opt = self.opt_predictions[model, 'full', q]
+            detail = self.case_detail(q, model=model, condition=condition)
+            opt = self.opt_predictions[model, condition, q]
             truth = meta['place_id']
             before = detail['top1'] == truth
             after_vote = detail['vote'] == truth
@@ -344,57 +364,18 @@ class Campus:
         """Sort queries by descending Δ to compute selective risk-coverage curves."""
         out = []
         for model in MODEL_SOURCES:
-            full_rows = sorted(
-                self.predictions(model),
-                key=lambda r: (-float(r['gap']), r['query_id']),
-            )
-            n = len(full_rows)
-            err = {'E0': 0, 'E1': 0, 'E2': 0, 'E6': 0, 'Cascade': 0}
-            cols = {
-                'E0': 'top1_correct', 'E1': 'vote_correct', 'E2': 'weighted_correct',
-                'E6': 'rerank_correct', 'Cascade': 'cascade_correct',
-            }
-            for rank, row in enumerate(full_rows, 1):
-                for key, col in cols.items():
-                    err[key] += (1 - int(row[col]))
-                out.append({
-                    'model': model,
-                    'condition': 'full',
-                    'included': rank,
-                    'queries': n,
-                    'coverage_pct': f'{100 * rank / n:.2f}',
-                    'min_gap': row['gap'],
-                    'query_id': row['query_id'],
-                    'risk_E0_pct': f"{100 * err['E0'] / rank:.3f}",
-                    'risk_E1_pct': f"{100 * err['E1'] / rank:.3f}",
-                    'risk_E2_pct': f"{100 * err['E2'] / rank:.3f}",
-                    'risk_E6_pct': f"{100 * err['E6'] / rank:.3f}",
-                    'risk_Cascade_pct': f"{100 * err['Cascade'] / rank:.3f}",
-                })
-
-            # Also emit cross-view 40-image gallery risk-coverage for E0 vs E6.
-            cross_items = sorted(
-                [(self.opt_predictions[model, 'cross', q], q) for q in self.queries],
-                key=lambda pair: (-pair[0]['gap'], pair[1]),
-            )
-            err_e0 = err_e6 = 0
-            for rank, (opt, q) in enumerate(cross_items, 1):
-                err_e0 += int(opt['E0'] != opt['truth'])
-                err_e6 += int(opt['E6'] != opt['truth'])
-                out.append({
-                    'model': model,
-                    'condition': 'cross',
-                    'included': rank,
-                    'queries': len(cross_items),
-                    'coverage_pct': f'{100 * rank / len(cross_items):.2f}',
-                    'min_gap': f"{opt['gap']:.6f}",
-                    'query_id': q,
-                    'risk_E0_pct': f'{100 * err_e0 / rank:.3f}',
-                    'risk_E1_pct': '',
-                    'risk_E2_pct': '',
-                    'risk_E6_pct': f'{100 * err_e6 / rank:.3f}',
-                    'risk_Cascade_pct': '',
-                })
+            for condition in ('full', 'cross'):
+                rows = sorted(self.predictions(model, condition), key=lambda r: (
+                    -self.opt_predictions[model, condition, r['query_id']]['gap'], r['query_id']))
+                errors = Counter()
+                for rank, row in enumerate(rows, 1):
+                    entry = dict(model=model, condition=condition, included=rank,
+                                 queries=len(rows), coverage_pct=f'{100*rank/len(rows):.2f}',
+                                 min_gap=row['gap'], query_id=row['query_id'])
+                    for code, key, _ in METHODS:
+                        errors[code] += 1 - row[key + '_correct']
+                        entry[f'risk_{code}_pct'] = f'{100*errors[code]/rank:.3f}'
+                    out.append(entry)
         return out
 
     def spatial_confusion_rows(self, all_rows):
@@ -573,6 +554,8 @@ def main():
     save(out / 'risk_coverage.csv', rc_rows, rc_rows[0].keys())
     save(out / 'spatial_confusion.csv', spatial_rows, spatial_rows[0].keys())
 
+    from diagnostics import export
+    export(db, out, all_rows, MODEL_SOURCES, summarize_dual_models, save)
     print(f'已核对双模型共 {len(all_rows)} 条查询，已导出风险–覆盖率曲线与空间误判统计。')
     for model in MODEL_SOURCES:
         print(f"\n[{MODEL_SOURCES[model]['label']} · 全部 120 张查询]")

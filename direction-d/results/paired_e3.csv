@@ -1,0 +1,5 @@
+﻿model,condition,n,e3_hits,cascade_hits,different_predictions,e3_calls,cascade_calls
+dinov2-small,full,120,119,120,1,120,29
+resnet50-v2,full,120,117,117,0,120,25
+dinov2-small,cross,120,117,114,4,120,24
+resnet50-v2,cross,120,109,103,11,120,24

@@ -30,7 +30,12 @@ def place_gap(ranked):
 
 def resolve_cascade(top1, weighted, rerank_detail, voting_available=True):
     """Two-stage cascade: high gap -> Top-1; low gap + valid geometry -> E6; else -> E2 fallback."""
-    if not rerank_detail or not rerank_detail.get('triggered'):
+    if not rerank_detail or rerank_detail.get('fallback_reason') in (
+            'opencv_unavailable', 'rerank_unavailable', 'cache_unavailable', 'need_other_place'):
+        if voting_available and weighted:
+            return weighted, 'unavailable_weighted'
+        return top1, 'unavailable_top1'
+    if not rerank_detail.get('triggered'):
         return top1, 'high_gap_top1'
     reason = rerank_detail.get('fallback_reason', '')
     if reason == '':
@@ -47,7 +52,9 @@ def assess_confidence(top1_similarity, gap, threshold, weight_shares=None, reran
     triggered = bool(rerank_detail and rerank_detail.get('triggered'))
     reason = (rerank_detail or {}).get('fallback_reason', '')
     has_geom = triggered and reason == ''
-    top_share = max(weight_shares.values()) if weight_shares else 1.0
+    if gap is None or reason in ('opencv_unavailable', 'rerank_unavailable', 'cache_unavailable', 'need_other_place'):
+        return dict(level='low', label='未完成几何复核',
+                    reason='几何模块不可用或缺少异地点分差，请人工核对。')
 
     if s1 < min_similarity:
         return {
@@ -72,6 +79,10 @@ def assess_confidence(top1_similarity, gap, threshold, weight_shares=None, reran
             'label': '低分差 · 几何内点确认',
             'reason': f'全局分差较小（Δ = {gap:.4f}），经 SIFT+RANSAC 单应矩阵核验通过（最高 {best_inliers} 个内点）。',
         }
+    if not weight_shares or not triggered:
+        return dict(level='low', label='复核证据不足',
+                    reason='未完成几何验证或候选不足，不能确认加权结果，请人工核对。')
+    top_share = max(weight_shares.values())
     if top_share >= 0.55:
         return {
             'level': 'verified',
@@ -87,11 +98,11 @@ def assess_confidence(top1_similarity, gap, threshold, weight_shares=None, reran
     }
 
 
-def decide(rows, *, tau=TAU, threshold=None):
+def decide(rows, *, tau=TAU, threshold=None, k=K):
     """Compare Top-1 (E0), Top-5 equal vote (E1), similarity-weighted vote (E2), and adaptive fusion."""
     ranked = sorted(rows, key=lambda row: int(row['rank']))
-    if len(ranked) < K:
-        raise ValueError(f'至少需要前 {K} 名候选')
+    if type(k) is not int or k < 1 or len(ranked) < k:
+        raise ValueError(f'候选不足或 k 无效: {k}')
     if [int(row['rank']) for row in ranked] != list(range(1, len(ranked) + 1)):
         raise ValueError('候选排名需要从 1 开始连续递增')
     if len({row['reference_id'] for row in ranked}) != len(ranked):
@@ -111,7 +122,7 @@ def decide(rows, *, tau=TAU, threshold=None):
         if not isfinite(threshold) or threshold < 0:
             raise ValueError('分差阈值 threshold 无效')
 
-    hits = ranked[:K]
+    hits = ranked[:k]
     top1 = hits[0]['place_id']
 
     # E1: Top-5 equal-weight majority vote; ties broken by earliest rank.
